@@ -1,0 +1,23 @@
+{
+  "name": "npc-player-audit",
+  "private": true,
+  "version": "1.0.0",
+  "description": "「地球 Online」NPC / 玩家主体性审计系统 v1.0",
+  "type": "module",
+  "packageManager": "pnpm@11.13.1",
+  "scripts": {
+    "dev": "pnpm --filter @npc-audit/web dev",
+    "build": "pnpm --filter @npc-audit/web build",
+    "build:standalone": "pnpm --filter @npc-audit/web build:standalone",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r typecheck",
+    "cli": "tsx apps/cli/src/index.ts",
+    "benchmark": "tsx apps/cli/src/index.ts benchmark"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
+  }
+}

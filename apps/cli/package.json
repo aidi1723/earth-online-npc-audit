@@ -1,0 +1,21 @@
+{
+  "name": "@npc-audit/cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "npc-audit": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@npc-audit/core": "workspace:*",
+    "@npc-audit/adapters": "workspace:*",
+    "@npc-audit/auditor": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4"
+  }
+}
