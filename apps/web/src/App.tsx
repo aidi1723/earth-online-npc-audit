@@ -170,10 +170,10 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand" style={{ cursor: 'pointer' }} onClick={() => setScreen('landing')}>
-          <div className="brand-mark">易</div>
+          <div className="brand-mark">EO</div>
           <div>
             <div className="brand-title">地球 Online</div>
-            <div className="brand-sub">NPC / 玩家主体性体检</div>
+            <div className="brand-sub">NPC / 玩家身份测试</div>
           </div>
         </div>
         <div className="topbar-actions">

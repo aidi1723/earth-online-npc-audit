@@ -42,8 +42,8 @@ export function LandingScreen({
               <strong>{friendLabel}</strong> 鉴定为「{friendChallenge.archetype_name}」
             </div>
             <div className="pk-banner-meta">
-              {friendChallenge.hexagram_name} · {friendChallenge.camp} · 玩家指数{' '}
-              <strong style={{ color: 'var(--frost)' }}>{friendChallenge.player_index}</strong> / 100
+              NPC 属性 <strong style={{ color: 'var(--vermilion)' }}>{100 - friendChallenge.player_index}%</strong> · 玩家属性{' '}
+              <strong style={{ color: 'var(--jade)' }}>{friendChallenge.player_index}%</strong> · {friendChallenge.camp}
             </div>
           </div>
           {onDismissFriendChallenge && (
@@ -69,7 +69,7 @@ export function LandingScreen({
       </h1>
 
       <p className="landing-sub">
-        不靠容易自欺的心理问卷。用 6 个 20 秒行为小实验，直接抓包你的手指实录，映射 64 卦与 12 原型档案。
+        不靠容易自欺的心理问卷。用 6 个 20 秒行为小实验，直接抓包你的手指实录，算出你的 NPC 属性与玩家纯度。
       </p>
 
       <div className="landing-cta-wrap">
@@ -106,9 +106,11 @@ export function LandingScreen({
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                   {h.created_at.slice(0, 10)} · {h.mode === 'exam' ? '6关体检' : h.mode === 'llm' ? 'LLM' : '本地'}
                 </div>
-                <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>{h.archetype_name}</div>
+                <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
+                  NPC {100 - h.player_index}% · 玩家 {h.player_index}%
+                </div>
                 <div style={{ fontSize: 12, color: 'var(--gold)', marginTop: 2 }}>
-                  {h.hexagram_name} · {h.player_index}分
+                  {h.archetype_name}
                 </div>
               </button>
             ))}

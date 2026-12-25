@@ -1,4 +1,8 @@
-import type { AuditReport } from '@npc-audit/core';
+import {
+  DIMENSION_SHORT_NAMES,
+  getNpcPlayerSplit,
+  type AuditReport
+} from '@npc-audit/core';
 
 export const PUBLIC_DEMO_URL = 'https://aidi1723.github.io/earth-online-npc-audit/';
 
@@ -16,15 +20,15 @@ export function buildPkChallengeUrl(token: string): string {
 
 /**
  * Generate a punchy, share-ready plain-text summary for WeChat / Moments / Jike.
+ * Leads directly with NPC% vs Player% and zero mystical terminology.
  */
 export function buildShareableText(report: AuditReport): string {
+  const split = getNpcPlayerSplit(report.verdict.player_index);
   const lines: string[] = [];
   lines.push(
-    `【地球 Online · 身份鉴定】${report.archetype.name}（${report.archetype.camp}）`
+    `【地球 Online · 身份测试】NPC 属性 ${split.npcPercent}% ｜ 玩家属性 ${split.playerPercent}%（${split.verdictLabel}）`
   );
-  lines.push(
-    `本卦：${report.archetype.hexagram.name}（${report.archetype.hexagram.code}） | 玩家指数：${report.verdict.player_index}/100 | ${report.archetype.kegan_stage.split(' · ')[0]}`
-  );
+  lines.push(`身份画像：${report.archetype.name}（${report.archetype.camp}）`);
   if (report.behavioral_exam) {
     const crit = report.behavioral_exam.overconfidence_crit ? ' ⚡高反差暴击' : '';
     lines.push(
@@ -34,10 +38,10 @@ export function buildShareableText(report: AuditReport): string {
   const topQuotes = report.evidence_ledger.slice(0, 2);
   for (const ev of topQuotes) {
     const short = ev.excerpt.length > 42 ? `${ev.excerpt.slice(0, 42)}…` : ev.excerpt;
-    lines.push(`· [${ev.signal_id}] ${short}`);
+    lines.push(`· [${DIMENSION_SHORT_NAMES[ev.yao_index]}] ${short}`);
   }
-  lines.push(`演化目标 → ${report.next_patch.target_hexagram.name} · ${report.next_patch.target_archetype}`);
-  lines.push(`测测你是 NPC 还是玩家 → ${PUBLIC_DEMO_URL}`);
+  lines.push(`下一阶段进化方向 → ${report.next_patch.target_archetype}`);
+  lines.push(`测测你的 NPC 浓度 → ${PUBLIC_DEMO_URL}`);
   return lines.join('\n');
 }
 
@@ -103,12 +107,12 @@ function drawCanvasRadar(
   sans: string
 ) {
   const order = [
-    { yaoIndex: 5, angleDeg: -90, label: 'Y5 落子' },
-    { yaoIndex: 6, angleDeg: -30, label: 'Y6 真实' },
-    { yaoIndex: 3, angleDeg: 30, label: 'Y3 覆写' },
-    { yaoIndex: 2, angleDeg: 90, label: 'Y2 抽离' },
-    { yaoIndex: 1, angleDeg: 150, label: 'Y1 起念' },
-    { yaoIndex: 4, angleDeg: 210, label: 'Y4 探索' }
+    { yaoIndex: 5 as const, angleDeg: -90, label: '落子' },
+    { yaoIndex: 6 as const, angleDeg: -30, label: '真实' },
+    { yaoIndex: 3 as const, angleDeg: 30, label: '更新' },
+    { yaoIndex: 2 as const, angleDeg: 90, label: '抽离' },
+    { yaoIndex: 1 as const, angleDeg: 150, label: '起念' },
+    { yaoIndex: 4 as const, angleDeg: 210, label: '探索' }
   ];
   const polar = (r: number, deg: number) => ({
     x: cx + Math.cos((deg * Math.PI) / 180) * r,
@@ -183,17 +187,17 @@ function drawCanvasRadar(
 
 /**
  * Pure HTML5 Canvas generator producing a crisp 2x Retina DPI, dynamic-height shareable
- * diagnostic PNG data URL with native Hexagon Radar chart & zero text clipping.
+ * diagnostic PNG data URL leading directly with NPC% vs Player% (zero mystical graphics).
  */
 export function renderShareCardDataUrl(report: AuditReport): string {
   const width = 900;
   const dpr = 2;
+  const split = getNpcPlayerSplit(report.verdict.player_index);
   const hasExam = Boolean(report.behavioral_exam);
   const topEvidence = report.evidence_ledger.slice(0, 3);
   const sans = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
   const mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
-  // Measure dynamic text height via scratch canvas first
   const scratch = document.createElement('canvas').getContext('2d');
   const measureLines = (text: string, font: string, maxW: number, maxL: number) => {
     if (!scratch) return [text];
@@ -201,7 +205,7 @@ export function renderShareCardDataUrl(report: AuditReport): string {
     return wrapText(scratch, text, maxW, maxL);
   };
 
-  const diagLines = measureLines(report.verdict.one_line_diagnosis, `500 25px ${sans}`, 520, 2);
+  const diagLines = measureLines(report.verdict.one_line_diagnosis, `500 24px ${sans}`, 500, 2);
   const evBlocks = topEvidence.map((ev) => ({
     ev,
     lines: measureLines(`“${ev.excerpt}”`, `500 18px ${sans}`, width - 208, 2)
@@ -217,8 +221,8 @@ export function renderShareCardDataUrl(report: AuditReport): string {
   const wakeBoxH = 28 + wakeLines.length * 26;
   const totalHeight =
     436 +
-    (hasExam ? 132 : 108) +
-    318 + // radar + 6-yao section
+    (hasExam ? 138 : 112) +
+    318 +
     evidenceSectionH +
     46 +
     coolBoxH +
@@ -249,16 +253,16 @@ export function renderShareCardDataUrl(report: AuditReport): string {
   // Header
   ctx.fillStyle = '#d9b98c';
   ctx.font = `700 22px ${sans}`;
-  ctx.fillText(`地球 Online · 身份审计档案 (${report.standard_version ?? 'v3.0'})`, 74, 96);
+  ctx.fillText('地球 Online · NPC / 玩家身份鉴定', 74, 96);
 
   ctx.fillStyle = 'rgba(245, 240, 232, 0.55)';
   ctx.font = `500 17px ${mono}`;
   const modeLabel =
     report.mode === 'exam'
-      ? '6-TRIAL EXAM'
+      ? '6-TRIAL TEST'
       : report.mode === 'llm'
-        ? 'LLM ADVERSARIAL'
-        : 'LOCAL HEURISTIC';
+        ? 'DEEP AUDIT'
+        : 'LOCAL ANALYSIS';
   ctx.textAlign = 'right';
   ctx.fillText(`${report.created_at.slice(0, 10)} · ${modeLabel}`, width - 74, 96);
   ctx.textAlign = 'left';
@@ -269,92 +273,96 @@ export function renderShareCardDataUrl(report: AuditReport): string {
   ctx.lineTo(width - 74, 120);
   ctx.stroke();
 
-  // Camp badge & Kegan stage
-  const isPlayer = report.archetype.camp.includes('玩家');
-  const campColor = isPlayer ? '#44c28f' : report.archetype.camp.includes('过渡') ? '#e8b35a' : '#e05a47';
-  ctx.fillStyle = campColor;
-  drawRoundedRect(ctx, 74, 156, 206, 40, 20);
+  // Verdict badge
+  const verdictColor =
+    split.dominantSide === 'player'
+      ? '#44c28f'
+      : split.dominantSide === 'balanced'
+        ? '#e8b35a'
+        : '#e85d3f';
+  ctx.fillStyle = verdictColor;
+  drawRoundedRect(ctx, 74, 156, 176, 40, 20);
   ctx.fill();
   ctx.fillStyle = '#111216';
-  ctx.font = `700 19px ${sans}`;
+  ctx.font = `800 19px ${sans}`;
   ctx.textAlign = 'center';
-  ctx.fillText(report.archetype.camp, 74 + 103, 183);
+  ctx.fillText(split.verdictLabel, 74 + 88, 183);
   ctx.textAlign = 'left';
 
-  if (report.archetype.kegan_stage) {
-    ctx.fillStyle = '#d9b98c';
-    ctx.font = `600 17px ${sans}`;
-    ctx.fillText(report.archetype.kegan_stage.split(' · ')[0]!, 298, 182);
-  }
+  ctx.fillStyle = '#9da0aa';
+  ctx.font = `600 18px ${sans}`;
+  ctx.fillText(report.archetype.camp, 268, 182);
 
   // Archetype Name & Diagnosis
   ctx.fillStyle = '#f5f0e8';
-  ctx.font = `800 58px ${sans}`;
-  ctx.fillText(report.archetype.name, 74, 272);
+  ctx.font = `800 54px ${sans}`;
+  ctx.fillText(report.archetype.name, 74, 268);
 
   ctx.fillStyle = '#d9b98c';
-  ctx.font = `500 25px ${sans}`;
-  diagLines.forEach((l, i) => ctx.fillText(l, 74, 324 + i * 36));
+  ctx.font = `500 24px ${sans}`;
+  diagLines.forEach((l, i) => ctx.fillText(l, 74, 320 + i * 34));
 
-  // Hexagram top-right
-  const hexX = width - 246;
-  const hexY = 166;
-  const lineW = 164;
-  const lineH = 14;
-  const lineGap = 14;
-  [...report.yaos].reverse().forEach((y, idx) => {
-    const yy = hexY + idx * (lineH + lineGap);
-    ctx.fillStyle =
-      y.state === 'old_yang'
-        ? '#e85d3f'
-        : y.state === 'old_yin'
-          ? '#6ea8fe'
-          : y.bit === 1
-            ? '#f5f0e8'
-            : 'rgba(245, 240, 232, 0.72)';
-    if (y.bit === 1) {
-      drawRoundedRect(ctx, hexX, yy, lineW, lineH, 4);
-      ctx.fill();
-    } else {
-      const seg = (lineW - 26) / 2;
-      drawRoundedRect(ctx, hexX, yy, seg, lineH, 4);
-      ctx.fill();
-      drawRoundedRect(ctx, hexX + seg + 26, yy, seg, lineH, 4);
-      ctx.fill();
-    }
-  });
-  ctx.fillStyle = '#f5f0e8';
-  ctx.font = `700 21px ${sans}`;
+  // Right Emblem Card: Direct Giant NPC% Number
+  const emblemX = width - 278;
+  const emblemY = 156;
+  const emblemW = 204;
+  const emblemH = 196;
+  ctx.fillStyle = 'rgba(232, 93, 63, 0.1)';
+  drawRoundedRect(ctx, emblemX, emblemY, emblemW, emblemH, 20);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(232, 93, 63, 0.42)';
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, emblemX, emblemY, emblemW, emblemH, 20);
+  ctx.stroke();
+
   ctx.textAlign = 'center';
-  ctx.fillText(
-    `${report.archetype.hexagram.name} (${report.archetype.hexagram.code})`,
-    hexX + lineW / 2,
-    hexY + 6 * (lineH + lineGap) + 26
-  );
+  ctx.fillStyle = 'rgba(245, 240, 232, 0.72)';
+  ctx.font = `700 17px ${sans}`;
+  ctx.fillText('NPC 属性', emblemX + emblemW / 2, emblemY + 42);
+
+  ctx.fillStyle = '#ff7b5f';
+  ctx.font = `800 66px ${mono}`;
+  ctx.fillText(`${split.npcPercent}%`, emblemX + emblemW / 2, emblemY + 122);
+
+  ctx.fillStyle = '#44c28f';
+  ctx.font = `700 19px ${sans}`;
+  ctx.fillText(`玩家属性 ${split.playerPercent}%`, emblemX + emblemW / 2, emblemY + 168);
   ctx.textAlign = 'left';
 
-  // Player Index & Contrast Box
+  // Two-Sided Tug-of-War Bar + Optional Contrast Box
   let cursorY = 422;
-  const indexBoxH = hasExam ? 118 : 94;
+  const indexBoxH = hasExam ? 124 : 98;
   ctx.fillStyle = 'rgba(255,255,255,0.05)';
   drawRoundedRect(ctx, 74, cursorY, width - 148, indexBoxH, 16);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(245,240,232,0.7)';
-  ctx.font = `600 18px ${sans}`;
-  ctx.fillText('玩家主体性指数', 102, cursorY + 36);
-  ctx.fillStyle = campColor;
-  ctx.font = `800 38px ${mono}`;
+  ctx.fillStyle = '#ff8b72';
+  ctx.font = `800 20px ${sans}`;
+  ctx.fillText(`NPC ${split.npcPercent}%`, 102, cursorY + 38);
+
+  ctx.fillStyle = '#6fe0b2';
+  ctx.font = `800 20px ${sans}`;
   ctx.textAlign = 'right';
-  ctx.fillText(`${report.verdict.player_index} / 100`, width - 102, cursorY + 46);
+  ctx.fillText(`玩家 ${split.playerPercent}%`, width - 102, cursorY + 38);
   ctx.textAlign = 'left';
 
-  ctx.fillStyle = 'rgba(255,255,255,0.12)';
-  drawRoundedRect(ctx, 102, cursorY + 56, 460, 12, 6);
+  const barLeft = 102;
+  const barWidth = width - 204;
+  const barY = cursorY + 52;
+  const barH = 18;
+  const npcW = Math.max(0, (split.npcPercent / 100) * barWidth);
+
+  ctx.fillStyle = '#e85d3f';
+  drawRoundedRect(ctx, barLeft, barY, barWidth, barH, 9);
   ctx.fill();
-  ctx.fillStyle = campColor;
-  drawRoundedRect(ctx, 102, cursorY + 56, Math.max(12, (report.verdict.player_index / 100) * 460), 12, 6);
-  ctx.fill();
+  ctx.save();
+  drawRoundedRect(ctx, barLeft, barY, barWidth, barH, 9);
+  ctx.clip();
+  ctx.fillStyle = '#44c28f';
+  ctx.fillRect(barLeft + npcW, barY, barWidth - npcW, barH);
+  ctx.fillStyle = 'rgba(15, 16, 20, 0.7)';
+  ctx.fillRect(barLeft + barWidth / 2 - 1, barY, 2, barH);
+  ctx.restore();
 
   if (report.behavioral_exam) {
     const crit = report.behavioral_exam.overconfidence_crit ? '  ⚡ 高反差暴击' : '';
@@ -363,12 +371,12 @@ export function renderShareCardDataUrl(report: AuditReport): string {
     ctx.fillText(
       `你的自评 ${report.behavioral_exam.self_rated_purity}%  vs  前 5 关手指实录 ${report.behavioral_exam.objective_avg}%（误差 ${report.behavioral_exam.calibration_gap >= 0 ? `+${report.behavioral_exam.calibration_gap}` : report.behavioral_exam.calibration_gap}%）${crit}`,
       102,
-      cursorY + 96
+      cursorY + 100
     );
   }
   cursorY += indexBoxH + 22;
 
-  // Radar + 6-Yao Bars Section
+  // Radar + 6-Dimension Bars Section
   ctx.fillStyle = 'rgba(255,255,255,0.03)';
   drawRoundedRect(ctx, 74, cursorY, width - 148, 296, 16);
   ctx.fill();
@@ -379,10 +387,10 @@ export function renderShareCardDataUrl(report: AuditReport): string {
     const rowY = cursorY + 34 + idx * 42;
     ctx.fillStyle = 'rgba(245,240,232,0.88)';
     ctx.font = `600 16px ${sans}`;
-    ctx.fillText(`Y${y.index} ${y.name.slice(0, 4)}`, 408, rowY + 15);
+    ctx.fillText(DIMENSION_SHORT_NAMES[y.index], 412, rowY + 15);
 
-    const barX = 516;
-    const barW = 200;
+    const barX = 508;
+    const barW = 208;
     ctx.fillStyle = 'rgba(255,255,255,0.09)';
     drawRoundedRect(ctx, barX, rowY + 3, barW, 13, 6);
     ctx.fill();
@@ -402,13 +410,13 @@ export function renderShareCardDataUrl(report: AuditReport): string {
     ctx.fillStyle = '#f5f0e8';
     ctx.font = `700 16px ${mono}`;
     ctx.textAlign = 'right';
-    ctx.fillText(`${y.score}`, barX + barW + 42, rowY + 15);
+    ctx.fillText(`${y.score}`, barX + barW + 40, rowY + 15);
     ctx.textAlign = 'left';
 
     if (y.is_moving) {
       ctx.fillStyle = barColor;
       ctx.font = `700 13px ${sans}`;
-      ctx.fillText(y.state === 'old_yang' ? '动·阳' : '动·阴', barX + barW + 52, rowY + 14);
+      ctx.fillText(y.state === 'old_yang' ? '过载' : '僵化', barX + barW + 50, rowY + 14);
     }
   });
   cursorY += 318;
@@ -421,7 +429,7 @@ export function renderShareCardDataUrl(report: AuditReport): string {
   ctx.fillStyle = '#d9b98c';
   ctx.font = `700 19px ${sans}`;
   ctx.fillText(
-    hasExam ? '手指抓包实录（Top 3 铁证）' : '核心回源铁证（Top 3）',
+    hasExam ? '手指抓包实录（Top 3 铁证）' : '核心回源证据（Top 3）',
     102,
     cursorY + 38
   );
@@ -435,9 +443,10 @@ export function renderShareCardDataUrl(report: AuditReport): string {
     for (const block of evBlocks) {
       const ev = block.ev;
       const sideColor = ev.type === 'player_agency' ? '#44c28f' : '#e85d3f';
+      const sideLabel = ev.type === 'player_agency' ? '玩家特征' : 'NPC 抓包';
       ctx.fillStyle = sideColor;
-      ctx.font = `700 15px ${mono}`;
-      ctx.fillText(`[${ev.tier} · Y${ev.yao_index} · ${ev.signal_id}] ${ev.timestamp}`, 102, evY + 14);
+      ctx.font = `700 15px ${sans}`;
+      ctx.fillText(`[${sideLabel} · ${DIMENSION_SHORT_NAMES[ev.yao_index]}] ${ev.timestamp}`, 102, evY + 14);
 
       ctx.fillStyle = '#f3ede2';
       ctx.font = `500 18px ${sans}`;
@@ -451,7 +460,7 @@ export function renderShareCardDataUrl(report: AuditReport): string {
   ctx.fillStyle = '#f5f0e8';
   ctx.font = `700 22px ${sans}`;
   ctx.fillText(
-    `之卦演化目标 → ${report.next_patch.target_hexagram.name} · ${report.next_patch.target_archetype}`,
+    `下一阶段进化方向 → ${report.next_patch.target_archetype}`,
     74,
     cursorY + 18
   );
@@ -477,7 +486,7 @@ export function renderShareCardDataUrl(report: AuditReport): string {
   ctx.fillStyle = 'rgba(245,240,232,0.46)';
   ctx.font = `500 15px ${sans}`;
   ctx.textAlign = 'center';
-  ctx.fillText('地球 Online · 本地优先主体性体检（v3.0 融合版）', width / 2, cursorY + 10);
+  ctx.fillText('地球 Online · 本地优先 NPC / 玩家身份测试', width / 2, cursorY + 10);
   ctx.fillStyle = 'rgba(217,185,140,0.72)';
   ctx.font = `500 14px ${mono}`;
   ctx.fillText(PUBLIC_DEMO_URL, width / 2, cursorY + 34);

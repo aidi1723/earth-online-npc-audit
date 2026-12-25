@@ -2,13 +2,14 @@ import {
   STANDARD_VERSION,
   applyGuardrails,
   computeIChingResult,
+  computePlayerIndexFromScores,
   computePreMetrics,
+  DIMENSION_SHORT_NAMES,
   sampleSignals,
   scrubSignals,
   type ArchetypeInfo,
   type AuditReport,
   type HexagramInfo,
-  type ScoreTuple,
   type SignalStream,
   type YaoResult
 } from '@npc-audit/core';
@@ -74,7 +75,7 @@ function buildDeterministicNarrative(params: {
   primaryMovingYaos: YaoResult[];
   yaos: YaoResult[];
 }) {
-  const { archetype, hexagram, targetArchetype, targetHexagram, primaryMovingYaos, yaos } = params;
+  const { archetype, targetArchetype, primaryMovingYaos, yaos } = params;
 
   const oldYang = [...primaryMovingYaos]
     .filter((y) => y.state === 'old_yang')
@@ -90,12 +91,12 @@ function buildDeterministicNarrative(params: {
 
   let summary: string;
   if (primaryMovingYaos.length === 0) {
-    summary = `本周期本卦为「${hexagram.name}」，六爻均未触及动爻阈值（当前为静卦）。你在「${archetype.name}」轨道上运行得相当稳定，最高分在${highestYao.name}（${highestYao.score}），相对薄弱处在${lowestYao.name}（${lowestYao.score}）。`;
+    summary = `本周期六个维度均处于相对稳态（无严重僵化或过载）。你在「${archetype.name}」轨道上运行稳定，优势项在「${DIMENSION_SHORT_NAMES[highestYao.index]}」（${highestYao.score}分），可优化处在「${DIMENSION_SHORT_NAMES[lowestYao.index]}」（${lowestYao.score}分）。`;
   } else {
     const movingDesc = primaryMovingYaos
-      .map((y) => `${y.name}（${y.score}分，${y.state === 'old_yang' ? '老阳过载' : '老阴僵化'}）`)
+      .map((y) => `「${DIMENSION_SHORT_NAMES[y.index]}」（${y.score}分，${y.state === 'old_yang' ? '过载' : '僵化'}）`)
       .join(' 与 ');
-    summary = `本周期本卦为「${hexagram.name}」，关键动爻落在 ${movingDesc}。这让你当下呈现「${archetype.name}」画像；若顺势完成下面两步微调，可向之卦「${targetHexagram.name} · ${targetArchetype.name}」演进。`;
+    summary = `本周期核心拉分点落在 ${movingDesc}，当前呈现「${archetype.name}」画像。若顺势完成下面两步微调，可向「${targetArchetype.name}」进化。`;
   }
 
   const coolDownMap: Record<number, string> = {
@@ -124,25 +125,13 @@ function buildDeterministicNarrative(params: {
     summary,
     cool_down_action:
       primaryMovingYaos.length === 0 && highestYao.score <= 75
-        ? `当前没有过载动爻，保持${highestYao.name}（${highestYao.score}分）的巡航节奏，别盲目加码。`
+        ? `当前没有过载维度，保持「${DIMENSION_SHORT_NAMES[highestYao.index]}」（${highestYao.score}分）的巡航节奏，别盲目加码。`
         : coolDownMap[coolTarget]!,
     wake_up_action:
       primaryMovingYaos.length === 0 && lowestYao.score > 50
-        ? `当前整体处于健康接管态，可针对${lowestYao.name}（${lowestYao.score}分）做一次轻量化升级。`
+        ? `当前整体处于健康接管态，可针对「${DIMENSION_SHORT_NAMES[lowestYao.index]}」（${lowestYao.score}分）做一次轻量化升级。`
         : wakeUpMap[wakeTarget]!
   };
-}
-
-function computePlayerIndex(finalScores: ScoreTuple): number {
-  // Inner kernel (Y1-Y3) weighted slightly higher so elite NPCs don't masquerade as players
-  const weighted =
-    finalScores[0] * 0.22 +
-    finalScores[1] * 0.22 +
-    finalScores[2] * 0.20 +
-    finalScores[3] * 0.10 +
-    finalScores[4] * 0.18 +
-    finalScores[5] * 0.08;
-  return Math.min(100, Math.max(0, Math.round(weighted)));
 }
 
 /**
@@ -350,7 +339,7 @@ export async function runAuditPipeline(
     emit({
       stage: 'arbiter',
       status: 'done',
-      message: `原始六爻分已产出：[${arbiter.raw_scores.join(', ')}]`
+      message: `六维原始分已产出：[${arbiter.raw_scores.join(', ')}]`
     });
 
     emit({
@@ -440,17 +429,17 @@ async function finalizeReport(params: {
     detail: { flags: calibrated.flags, confidence: calibrated.confidence, t1EvidenceCount }
   });
 
-  // Deterministic I Ching 64-Hexagram & 12-Archetype Kernel
+  // Deterministic 64-state & 12-archetype rule kernel
   emit({
     stage: 'iching',
     status: 'running',
-    message: '正在运行确定性六十四卦与 12 原型内核…'
+    message: '正在运行确定性 12 画像匹配引擎…'
   });
   const iching = computeIChingResult(calibrated.finalScores);
   emit({
     stage: 'iching',
     status: 'done',
-    message: `定卦完成：${iching.hexagram.name}（${iching.archetype.name}）`
+    message: `画像匹配完成：${iching.archetype.name}（${iching.archetype.camp}）`
   });
 
   // Narrative polish (LLM or deterministic fallback)
@@ -539,7 +528,7 @@ async function finalizeReport(params: {
     verdict: {
       one_line_diagnosis: maybeRestore(narrative.one_line_diagnosis),
       summary: maybeRestore(narrative.summary),
-      player_index: computePlayerIndex(calibrated.finalScores)
+      player_index: computePlayerIndexFromScores(calibrated.finalScores)
     },
     yaos: iching.yaos,
     raw_scores: [
@@ -556,7 +545,7 @@ async function finalizeReport(params: {
             domain: d.domain,
             player_ratio: Math.min(100, Math.max(0, Math.round(d.player_ratio)))
           }))
-        : [{ domain: 'general', player_ratio: computePlayerIndex(calibrated.finalScores) }],
+        : [{ domain: 'general', player_ratio: computePlayerIndexFromScores(calibrated.finalScores) }],
     evidence_ledger: evidenceLedger,
     next_patch: {
       target_hexagram: {

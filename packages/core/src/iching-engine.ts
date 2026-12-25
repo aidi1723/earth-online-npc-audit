@@ -309,7 +309,7 @@ export const ARCHETYPE_MATRIX: Record<`${InnerTier}_${OuterTier}`, ArchetypeInfo
     outer_tier: 'O4',
     kegan_stage: formatKeganStage('I3'),
     tagline: '亲自拓荒新地图，能量密度与自主度双高。',
-    description: '内核高度觉醒且外卦全面破壁落子，你正在为自己写一套全新规则。唯一要注意的是防止过载透支，给高速引擎留出散热与回血窗口。'
+    description: '内核高度觉醒且现实行动全面破壁落子，你正在为自己写一套全新规则。唯一要注意的是防止过载透支，给高速引擎留出散热与回血窗口。'
   }
 };
 
@@ -397,5 +397,112 @@ export function computeIChingResult(scores: ScoreTuple): IChingResult {
     primaryMovingYaos,
     targetHexagram,
     targetArchetype
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// User-Facing Plain-Language Labels & NPC% / Player% Split Calculation
+// (Keeps I Ching hexagrams purely as the hidden deterministic backend engine)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const DIMENSION_SHORT_NAMES: Record<YaoIndex, string> = {
+  1: '自主起念',
+  2: '视角抽离',
+  3: '策略更新',
+  4: '边界探索',
+  5: '现实落子',
+  6: '表达真实'
+};
+
+export const DIMENSION_STATE_LABELS: Record<YaoState, string> = {
+  old_yin: '僵化预警',
+  young_yin: '惯性托管',
+  young_yang: '清醒掌控',
+  old_yang: '过载预警'
+};
+
+const PLAYER_INDEX_WEIGHTS: readonly [number, number, number, number, number, number] = [
+  0.22, 0.22, 0.2, 0.1, 0.18, 0.08
+];
+
+/**
+ * Map a raw 0–100 dimension score into its effective agency contribution.
+ * Healthy player zone (51–75) climbs smoothly to 96; overload (>75) is penalized
+ * downward so burnout / FOMO / overthinking never falsely inflates Player %.
+ */
+export function computeEffectiveYaoAgency(score: number): number {
+  const s = Math.min(100, Math.max(0, Math.round(score)));
+  if (s <= 50) return s;
+  if (s <= 75) return 50 + ((s - 50) / 25) * 46;
+  return Math.max(38, 96 - (s - 75) * 2.2);
+}
+
+/**
+ * Compute overall Player % (0–100) from the 6 dimension scores using the
+ * overload-penalizing sweet-spot curve. Inner mindset dimensions are weighted
+ * slightly higher so high-output scripted workers stay clearly identifiable.
+ */
+export function computePlayerIndexFromScores(scores: ScoreTuple): number {
+  let total = 0;
+  for (let i = 0; i < 6; i++) {
+    total += computeEffectiveYaoAgency(scores[i]!) * PLAYER_INDEX_WEIGHTS[i]!;
+  }
+  return Math.min(100, Math.max(0, Math.round(total)));
+}
+
+export interface NpcPlayerSplit {
+  playerPercent: number;
+  npcPercent: number;
+  verdictLabel: string;
+  verdictSub: string;
+  dominantSide: 'npc' | 'balanced' | 'player';
+}
+
+export function getNpcPlayerSplit(playerIndex: number): NpcPlayerSplit {
+  const playerPercent = Math.min(100, Math.max(0, Math.round(playerIndex)));
+  const npcPercent = 100 - playerPercent;
+
+  if (npcPercent >= 70) {
+    return {
+      playerPercent,
+      npcPercent,
+      verdictLabel: '重度 NPC',
+      verdictSub: '高度依赖默认脚本与外部触发，自主接管比例偏低',
+      dominantSide: 'npc'
+    };
+  }
+  if (npcPercent >= 56) {
+    return {
+      playerPercent,
+      npcPercent,
+      verdictLabel: '偏向 NPC',
+      verdictSub: '惯性轨道仍占主导，少数场景出现主动挣脱',
+      dominantSide: 'npc'
+    };
+  }
+  if (npcPercent >= 45) {
+    return {
+      playerPercent,
+      npcPercent,
+      verdictLabel: '半醒边缘',
+      verdictSub: '一半按脚本跑、一半自己在控盘，正处于觉醒拉锯期',
+      dominantSide: 'balanced'
+    };
+  }
+  if (npcPercent >= 30) {
+    return {
+      playerPercent,
+      npcPercent,
+      verdictLabel: '偏向玩家',
+      verdictSub: '已接管大部分方向盘，能主动校准策略并落子',
+      dominantSide: 'player'
+    };
+  }
+  return {
+    playerPercent,
+    npcPercent,
+    verdictLabel: '高纯度玩家',
+    verdictSub: '高度自主且节奏克制，稳稳掌控当前运行态',
+    dominantSide: 'player'
   };
 }

@@ -306,23 +306,23 @@ export function compareReports(myReport: AuditReport, friend: PkChallenge): PkCo
   if (sameArchetype && winner === 'tie') {
     headline = `镜像同频局：你和 ${friendLabel} 都是「${myReport.archetype.name}」`;
   } else if (sameArchetype) {
-    headline = `同门内战：双双命中「${myReport.archetype.name}」，${winner === 'me' ? '你微弱领先' : `${friendLabel} 略胜一筹`}`;
+    headline = `同门内战：双双命中「${myReport.archetype.name}」，${winner === 'me' ? '你玩家纯度略高' : `${friendLabel} 玩家纯度略高`}`;
   } else if (winner === 'tie') {
-    headline = `势均力敌：主体性指数仅差 ${Math.abs(indexDelta)} 分，但打法路径截然不同`;
+    headline = `势均力敌：NPC 浓度仅差 ${Math.abs(indexDelta)}%，但打法路径截然不同`;
   } else if (winner === 'me') {
-    headline = `本局胜出：你的玩家主体性领先 ${friendLabel} +${indexDelta} 分`;
+    headline = `本局胜出：你的玩家属性领先 ${friendLabel} +${indexDelta}%`;
   } else {
-    headline = `${friendLabel} 暂居上风：你的玩家指数落后 ${Math.abs(indexDelta)} 分`;
+    headline = `${friendLabel} 暂居上风：你的 NPC 浓度比 TA 高 ${Math.abs(indexDelta)}%`;
   }
 
   let roastLine: string;
   if (innerDiff >= 8 && outerDiff <= -8) {
-    roastLine = `你内核更清醒（内卦 +${innerDiff}），${friendLabel} 落子更猛（外卦 ${outerDiff}）——正好互补组队。`;
+    roastLine = `你心智内核更清醒（+${innerDiff}），${friendLabel} 现实落子更猛（${outerDiff}）——正好互补组队。`;
   } else if (innerDiff <= -8 && outerDiff >= 8) {
-    roastLine = `${friendLabel} 内核更清醒（内卦 ${innerDiff}），你现实落子更猛（外卦 +${outerDiff}）——一个管刹车一个管油门。`;
+    roastLine = `${friendLabel} 心智内核更清醒（${innerDiff}），你现实落子更猛（+${outerDiff}）——一个管刹车一个管油门。`;
   } else if (sameArchetype) {
     roastLine = myStrongestEdge
-      ? `同一个副本刷出同一套装备，不过你在「${myStrongestEdge.name}」上比 ${friendLabel} 多出 +${myStrongestEdge.delta} 分。`
+      ? `同样的运行模式，不过你在「${myStrongestEdge.name}」上比 ${friendLabel} 多出 +${myStrongestEdge.delta} 分。`
       : `两人的操作手感几乎复刻，简直是地球 Online 里的镜像分身。`;
   } else if (winner === 'me' && myStrongestEdge) {
     roastLine = `最大拉开差距的是「${myStrongestEdge.name}」（你领先 +${myStrongestEdge.delta} 分）${friendStrongestEdge ? `，但 ${friendLabel} 在「${friendStrongestEdge.name}」上反压你 ${Math.abs(friendStrongestEdge.delta)} 分` : ''}。`;
@@ -359,13 +359,15 @@ export function buildPkShareableText(
   shareUrl: string
 ): string {
   const friendLabel = friend.name || 'TA';
+  const myNpc = 100 - comparison.myIndex;
+  const friendNpc = 100 - comparison.friendIndex;
   const lines = [
-    `【地球 Online · 双人主体性 PK】我 vs ${friendLabel}`,
+    `【地球 Online · 双人身份 PK】我 vs ${friendLabel}`,
     `${comparison.headline}`,
-    `我：${myReport.archetype.name}（${myReport.archetype.hexagram.name} · ${comparison.myIndex}分）`,
-    `${friendLabel}：${friend.archetype_name}（${friend.hexagram_name} · ${comparison.friendIndex}分）`,
+    `我：${myNpc}% NPC / ${comparison.myIndex}% 玩家（${myReport.archetype.name}）`,
+    `${friendLabel}：${friendNpc}% NPC / ${comparison.friendIndex}% 玩家（${friend.archetype_name}）`,
     `点评：${comparison.roastLine}`,
-    `来挑战我的档案 → ${shareUrl}`
+    `来测测你的 NPC 浓度 → ${shareUrl}`
   ];
   return lines.join('\n');
 }

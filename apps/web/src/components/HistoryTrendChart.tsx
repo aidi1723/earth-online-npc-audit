@@ -28,14 +28,14 @@ export function HistoryTrendChart({ history }: HistoryTrendChartProps) {
   const diff = last - first;
 
   const trendLabel =
-    diff >= 5 ? `苏醒中 +${diff} ↑` : diff <= -5 ? `固化中 ${diff} ↓` : `稳态巡航 (${diff >= 0 ? `+${diff}` : diff})`;
+    diff >= 5 ? `觉醒上升 +${diff}% ↑` : diff <= -5 ? `惯性加深 ${diff}% ↓` : `稳态巡航 (${diff >= 0 ? `+${diff}` : diff}%)`;
   const trendColor = diff >= 5 ? 'var(--jade)' : diff <= -5 ? 'var(--vermilion)' : 'var(--gold)';
 
   return (
     <div className="trend-box">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>
-          跨期玩家指数演化（最近 {items.length} 次）
+          跨期玩家属性变化（最近 {items.length} 次）
         </span>
         <span style={{ fontSize: 12, fontWeight: 700, color: trendColor, fontFamily: 'var(--font-mono)' }}>
           {trendLabel}

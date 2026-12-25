@@ -202,7 +202,7 @@ describe('pk-share', () => {
     const friend = decodePkChallenge(encodePkChallenge(outerStrong, '实干派'))!;
     const cmp = compareReports(innerStrong, friend);
     expect(cmp.winner).toBe('tie');
-    expect(cmp.roastLine).toContain('你内核更清醒');
+    expect(cmp.roastLine).toContain('你心智内核更清醒');
     expect(cmp.roastLine).toContain('实干派');
   });
 });

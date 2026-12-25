@@ -3,8 +3,13 @@ import {
   ARCHETYPE_MATRIX,
   classifyInner,
   classifyOuter,
+  computeEffectiveYaoAgency,
   computeIChingResult,
+  computePlayerIndexFromScores,
+  DIMENSION_SHORT_NAMES,
+  DIMENSION_STATE_LABELS,
   evaluateYao,
+  getNpcPlayerSplit,
   HEXAGRAMS,
   TRIGRAMS
 } from '../src/iching-engine';
@@ -105,5 +110,33 @@ describe('iching-engine', () => {
     expect(ARCHETYPE_MATRIX.I1_O3.kegan_stage).toContain(KEGAN_TIER_MAP.I1.stage);
     expect(ARCHETYPE_MATRIX.I2_O2.kegan_stage).toContain(KEGAN_TIER_MAP.I2.stage);
     expect(ARCHETYPE_MATRIX.I3_O3.kegan_stage).toContain(KEGAN_TIER_MAP.I3.stage);
+  });
+
+  it('computes overload-penalizing Player% / NPC% split accurately', () => {
+    expect(Object.keys(DIMENSION_SHORT_NAMES)).toHaveLength(6);
+    expect(Object.keys(DIMENSION_STATE_LABELS)).toHaveLength(4);
+
+    // Sweet spot (51..75) climbs high, overload (>75) drops instead of inflating
+    const healthy = computeEffectiveYaoAgency(68);
+    const extremeOverload = computeEffectiveYaoAgency(92);
+    expect(healthy).toBeGreaterThan(80);
+    expect(extremeOverload).toBeLessThan(healthy);
+
+    // Healthy player gets high Player % / low NPC %
+    const awakePlayer = computePlayerIndexFromScores([68, 66, 70, 62, 68, 65]);
+    const awakeSplit = getNpcPlayerSplit(awakePlayer);
+    expect(awakeSplit.playerPercent).toBeGreaterThanOrEqual(75);
+    expect(awakeSplit.npcPercent).toBe(100 - awakeSplit.playerPercent);
+    expect(awakeSplit.dominantSide).toBe('player');
+
+    // Pure NPC gets high NPC %
+    const pureNpc = computePlayerIndexFromScores([12, 18, 20, 15, 10, 32]);
+    const npcSplit = getNpcPlayerSplit(pureNpc);
+    expect(npcSplit.npcPercent).toBeGreaterThanOrEqual(75);
+    expect(npcSplit.verdictLabel).toBe('重度 NPC');
+
+    // Burnout / overload report stays lower than healthy balanced player
+    const burnoutPlayer = computePlayerIndexFromScores([92, 92, 90, 95, 92, 88]);
+    expect(burnoutPlayer).toBeLessThan(awakePlayer);
   });
 });

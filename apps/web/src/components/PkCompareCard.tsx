@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   buildPkShareableText,
   compareReports,
+  DIMENSION_SHORT_NAMES,
   encodePkChallenge,
   type AuditReport,
   type PkChallenge
@@ -20,6 +21,8 @@ export function PkCompareCard({ report, friend, onDismiss }: PkCompareCardProps)
 
   const comparison = useMemo(() => compareReports(report, friend), [report, friend]);
   const friendLabel = friend.name || '好友';
+  const myNpc = 100 - comparison.myIndex;
+  const friendNpc = 100 - comparison.friendIndex;
 
   const winnerPillClass =
     comparison.winner === 'me'
@@ -49,12 +52,12 @@ export function PkCompareCard({ report, friend, onDismiss }: PkCompareCardProps)
     <section className="panel pk-compare-card">
       <div className="pk-compare-head">
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="pill pill-gold">⚔️ 双人主体性 PK 对照卡</span>
+          <span className="pill pill-gold">⚔️ 双人 NPC 浓度 PK</span>
           <span className={`pill ${winnerPillClass}`}>
             {comparison.winner === 'me'
-              ? `你领先 +${comparison.indexDelta}`
+              ? `你更像玩家 +${comparison.indexDelta}%`
               : comparison.winner === 'friend'
-                ? `${friendLabel} 领先 +${Math.abs(comparison.indexDelta)}`
+                ? `${friendLabel} 更像玩家 +${Math.abs(comparison.indexDelta)}%`
                 : '势均力敌'}
           </span>
           {comparison.sameArchetype && <span className="pill pill-trans">镜像同型</span>}
@@ -74,11 +77,11 @@ export function PkCompareCard({ report, friend, onDismiss }: PkCompareCardProps)
           <div className="pk-role-tag">你 · MY PROFILE</div>
           <div className="pk-archetype">{report.archetype.name}</div>
           <div className="pk-meta">
-            {report.archetype.hexagram.name} · {report.archetype.camp}
+            玩家属性 {comparison.myIndex}% · {report.archetype.camp}
           </div>
-          <div className="pk-score">{comparison.myIndex}</div>
+          <div className="pk-score">{myNpc}% NPC</div>
           <div className="pk-sub-avg">
-            内卦 {comparison.myInnerAvg} / 外卦 {comparison.myOuterAvg}
+            心智内核 {comparison.myInnerAvg} / 现实行动 {comparison.myOuterAvg}
           </div>
         </div>
 
@@ -88,11 +91,11 @@ export function PkCompareCard({ report, friend, onDismiss }: PkCompareCardProps)
           <div className="pk-role-tag">{friendLabel} · CHALLENGER</div>
           <div className="pk-archetype">{friend.archetype_name}</div>
           <div className="pk-meta">
-            {friend.hexagram_name} · {friend.camp}
+            玩家属性 {comparison.friendIndex}% · {friend.camp}
           </div>
-          <div className="pk-score friend">{comparison.friendIndex}</div>
+          <div className="pk-score friend">{friendNpc}% NPC</div>
           <div className="pk-sub-avg">
-            内卦 {comparison.friendInnerAvg} / 外卦 {comparison.friendOuterAvg}
+            心智内核 {comparison.friendInnerAvg} / 现实行动 {comparison.friendOuterAvg}
           </div>
         </div>
       </div>
@@ -113,7 +116,7 @@ export function PkCompareCard({ report, friend, onDismiss }: PkCompareCardProps)
             return (
               <div key={d.index} className="pk-delta-row">
                 <span className="pk-delta-name">
-                  Y{d.index} {d.name.slice(0, 4)}
+                  {DIMENSION_SHORT_NAMES[d.index]}
                 </span>
                 <span className="pk-delta-vals">
                   <strong>{d.myScore}</strong>

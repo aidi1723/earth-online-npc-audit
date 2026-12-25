@@ -14,11 +14,11 @@ const ORDERED_STAGES: Array<{ stage: PipelineStage; title: string; desc: string 
   { stage: 'sampling', title: '三段分层采样', desc: '保留早中晚演化切片与高信号记录' },
   { stage: 'profiler', title: '阶段 A · 时位识别', desc: '判定潜伏/平稳/转型并豁免主动省电模块' },
   { stage: 'adversarial_audit', title: '阶段 B · 检辩并行对抗', desc: '脚本检察官指控 ∥ 玩家辩护人举证' },
-  { stage: 'arbiter', title: '阶段 C · 终审裁判打分', desc: '交叉质证输出六爻原始分' },
+  { stage: 'arbiter', title: '阶段 C · 终审裁判打分', desc: '交叉质证输出六维原始分' },
   { stage: 'evidence_verify', title: '防幻觉回源硬校验', desc: '核验每条铁证的 signal_id 与原话相似度' },
   { stage: 'guardrails', title: '5 条硬护栏校准', desc: '行动天花板、精英脚本拦截与置信度熔断' },
-  { stage: 'iching', title: '确定性易理内核定卦', desc: '64 卦编码、12 原型矩阵与之卦推演' },
-  { stage: 'polish', title: '诊断档案生成', desc: '组装一句话判词、动爻铁证与微调补丁' }
+  { stage: 'iching', title: '确定性画像匹配引擎', desc: '计算 NPC 属性占比与 12 种身份画像' },
+  { stage: 'polish', title: '诊断档案生成', desc: '组装直接结论、核心证据与调整建议' }
 ];
 
 export function PipelineScreen({

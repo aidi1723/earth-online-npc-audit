@@ -9,12 +9,12 @@ interface YaoRadarChartProps {
 }
 
 const SHORT_NAMES: Record<number, string> = {
-  1: 'Y1 起念',
-  2: 'Y2 抽离',
-  3: 'Y3 覆写',
-  4: 'Y4 探索',
-  5: 'Y5 落子',
-  6: 'Y6 真实'
+  1: '自主起念',
+  2: '视角抽离',
+  3: '策略更新',
+  4: '边界探索',
+  5: '现实落子',
+  6: '表达真实'
 };
 
 // Top 3 vertices = Outer Trigram (现实行动); Bottom 3 = Inner Trigram (心智内核)
@@ -71,13 +71,13 @@ export function YaoRadarChart({
 
   return (
     <div className="radar-wrap">
-      <div className="radar-zone-label">▲ 外卦 · 现实行动（Y4 / Y5 / Y6）</div>
+      <div className="radar-zone-label">▲ 现实行动层（探索 / 落子 / 真实）</div>
       <svg
         viewBox="0 0 320 280"
         width={size}
         height={Math.round((size * 280) / 320)}
         role="img"
-        aria-label="六爻六边形雷达图"
+        aria-label="六维行为雷达图"
         style={{ maxWidth: '100%', height: 'auto' }}
       >
         {/* Concentric threshold rings */}
@@ -207,7 +207,7 @@ export function YaoRadarChart({
           );
         })}
       </svg>
-      <div className="radar-zone-label">▼ 内卦 · 心智内核（Y1 / Y2 / Y3）</div>
+      <div className="radar-zone-label">▼ 心智内核层（起念 / 抽离 / 覆写）</div>
       {compareScores && (
         <div className="radar-legend">
           <span className="radar-legend-item">

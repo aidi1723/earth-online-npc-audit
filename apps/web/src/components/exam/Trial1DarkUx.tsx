@@ -115,7 +115,7 @@ export function Trial1DarkUx({ onDone }: Trial1Props) {
             </span>{' '}
             {variant.fineprint}
           </p>
-          <p>4. 完成后将生成你的「地球 Online」六爻身份档案与操作实录卡。</p>
+          <p>4. 完成后将生成你的「地球 Online」NPC 浓度与操作实录卡。</p>
         </div>
 
         <label

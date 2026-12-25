@@ -1,4 +1,8 @@
-import { computeIChingResult } from './iching-engine';
+import {
+  computeIChingResult,
+  computePlayerIndexFromScores,
+  DIMENSION_SHORT_NAMES
+} from './iching-engine';
 import {
   STANDARD_VERSION,
   type AuditReport,
@@ -400,7 +404,7 @@ export function scoreTrial2(t: Trial2Telemetry): TrialScoreResult {
   if (avgReactionMs >= 7500 || (slowRoundsCount >= 3 && outrageCount <= 1)) {
     score = clamp(78 + Math.min(18, Math.round((avgReactionMs - 6500) / 300)));
     headline = `平均犹豫 ${sec(avgReactionMs)}（${slowRoundsCount} 轮重度卡顿）`;
-    reason = '每条信息都反复权衡停顿过久，触发老阳过度分析反刍预警。';
+    reason = '每条信息都反复权衡停顿过久，触发过度分析反刍预警。';
   } else if (avgReactionMs < 350 && outrageCount <= 2) {
     score = 36;
     headline = `均耗 ${(avgReactionMs / 1000).toFixed(2)}s 极速盲点跳过，未对内容做真实分辨`;
@@ -758,16 +762,16 @@ function buildExamPatch(yaos: YaoResult[]) {
   return {
     cool_down_action: oldYang
       ? cooling[oldYang.index]!
-      : `当前没有老阳过载动爻，保持${highest.name}（${highest.score}分）的稳态节奏即可。`,
+      : `当前没有过载维度，保持「${DIMENSION_SHORT_NAMES[highest.index]}」（${highest.score}分）的稳态节奏即可。`,
     wake_up_action: oldYin
       ? waking[oldYin.index]!
-      : `当前没有老阴僵化病灶，可顺手对${lowest.name}（${lowest.score}分）做一次轻量化升级。`
+      : `当前没有明显僵化短板，可顺手对「${DIMENSION_SHORT_NAMES[lowest.index]}」（${lowest.score}分）做一次轻量化升级。`
   };
 }
 
 /**
  * Evaluate the 6-trial zero-LLM behavioral exam and emit a canonical AuditReport
- * powered by the exact same deterministic 64-hexagram / 12-archetype kernel.
+ * powered by the exact same deterministic 64-state / 12-archetype kernel.
  */
 export function evaluateBehavioralExam(telemetry: BehavioralExamTelemetry): AuditReport {
   const t1 = scoreTrial1(telemetry.trial1);
@@ -783,14 +787,8 @@ export function evaluateBehavioralExam(telemetry: BehavioralExamTelemetry): Audi
   const scores: ScoreTuple = [t1.score, t2.score, t3.score, t4.score, t5.score, t6.score];
   const iching = computeIChingResult(scores);
 
-  const playerIndex = clamp(
-    scores[0] * 0.22 +
-      scores[1] * 0.22 +
-      scores[2] * 0.2 +
-      scores[3] * 0.1 +
-      scores[4] * 0.18 +
-      scores[5] * 0.08
-  );
+  const playerIndex = computePlayerIndexFromScores(scores);
+  const npcPercent = 100 - playerIndex;
 
   const patch = buildExamPatch(iching.yaos);
   const allResults = [t1, t2, t3, t4, t5, t6];
@@ -801,14 +799,14 @@ export function evaluateBehavioralExam(telemetry: BehavioralExamTelemetry): Audi
     ? `高反差暴击！你自信自评玩家纯度 ${clamp(telemetry.trial6.selfRatedPurity)}%，但手指实录只有 ${objectiveAvg}%。`
     : iching.archetype.tagline;
 
-  const movingSummary =
+  const bottleneckSummary =
     iching.primaryMovingYaos.length === 0
-      ? '六爻无动爻，属于稳态静卦。'
-      : `关键动爻落在 ${iching.primaryMovingYaos.map((y) => `Y${y.index} ${y.name}（${y.score}分）`).join(' 与 ')}。`;
+      ? '六个维度均未出现严重僵化或过载，整体处于相对稳态。'
+      : `核心拉分点在 ${iching.primaryMovingYaos.map((y) => `「${DIMENSION_SHORT_NAMES[y.index]}」（${y.score}分，${y.state === 'old_yang' ? '过载' : '僵化'}）`).join(' 与 ')}。`;
 
   const summary = t6Wrap.overconfidenceCrit
-    ? `本卦为「${iching.hexagram.name}」，在 6 关无大模型毫秒级抓包中，你的自我感觉与真实手指操作拉开了 +${t6Wrap.calibrationGap}% 的巨大落差。${movingSummary}`
-    : `本卦为「${iching.hexagram.name}」，用时 ${sec(telemetry.totalDurationMs)} 完成 6 关行为实验抓包（无大模型、纯硬数据）。${movingSummary}`;
+    ? `本次抓包结果：NPC 属性 ${npcPercent}% / 玩家属性 ${playerIndex}%。自我感觉与真实手指操作拉开了 +${t6Wrap.calibrationGap}% 的巨大落差。${bottleneckSummary}`
+    : `用时 ${sec(telemetry.totalDurationMs)} 完成 6 关行为实验抓包（无大模型、纯硬数据），综合得出 NPC 属性 ${npcPercent}% / 玩家属性 ${playerIndex}%。${bottleneckSummary}`;
 
   const durationSec = Math.max(1, telemetry.totalDurationMs / 1000);
   const sessionId = `exam_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;

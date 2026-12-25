@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
+  DIMENSION_SHORT_NAMES,
+  DIMENSION_STATE_LABELS,
   encodePkChallenge,
-  KEGAN_TIER_MAP,
-  YAO_META,
+  getNpcPlayerSplit,
   type AuditReport,
   type PkChallenge
 } from '@npc-audit/core';
@@ -13,7 +14,6 @@ import {
 } from '../lib/export-card';
 import type { HistoryEntry } from '../lib/storage';
 import { BossBattleModal } from './BossBattleModal';
-import { HexagramVisual } from './HexagramVisual';
 import { HistoryTrendChart } from './HistoryTrendChart';
 import { PkCompareCard } from './PkCompareCard';
 import { ShareCardModal } from './ShareCardModal';
@@ -36,7 +36,15 @@ const DOMAIN_LABELS: Record<string, string> = {
   side_project: '副业/个人项目',
   life: '生活',
   learning: '学习/研究',
+  inner_kernel: '心智内核',
+  outer_action: '现实行动',
   general: '综合'
+};
+
+const PHASE_LABELS: Record<string, string> = {
+  latent: '蓄力期',
+  stable: '平稳期',
+  transition: '转型期'
 };
 
 export function ReportScreen({
@@ -60,33 +68,30 @@ export function ReportScreen({
   const [sideFilter, setSideFilter] = useState<'all' | 'npc_rigid' | 'player_agency'>('all');
   const [tierFilter, setTierFilter] = useState<'all' | 'T1' | 'T2' | 'T3'>('all');
 
-  const handleCopyPkLink = async () => {
-    const token = encodePkChallenge(report, pkNickname);
-    const url = buildPkChallengeUrl(token);
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = url;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
-    setPkCopied(true);
-    setTimeout(() => setPkCopied(false), 2000);
-  };
+  const split = useMemo(
+    () => getNpcPlayerSplit(report.verdict.player_index),
+    [report.verdict.player_index]
+  );
 
-  const isPlayer = report.archetype.camp.includes('玩家');
-  const isTransition = report.archetype.camp.includes('过渡');
-  const campPillClass = isPlayer ? 'pill-player' : isTransition ? 'pill-trans' : 'pill-npc';
-  const meterColor = isPlayer ? 'var(--jade)' : isTransition ? 'var(--amber)' : 'var(--vermilion)';
+  const verdictPillClass =
+    split.dominantSide === 'player'
+      ? 'pill-player'
+      : split.dominantSide === 'balanced'
+        ? 'pill-trans'
+        : 'pill-npc';
 
-  const delta = previousEntry
-    ? report.verdict.player_index - previousEntry.player_index
+  const prevNpcDelta = previousEntry
+    ? split.npcPercent - (100 - previousEntry.player_index)
     : null;
 
-  // Highlight 1-2 most piercing evidence quotes (prefer primary moving yaos)
+  const modeLabel =
+    report.mode === 'exam'
+      ? '6 关行为测试'
+      : report.mode === 'llm'
+        ? '深度日志审计'
+        : '本地日志分析';
+
+  // Highlight 1-2 most piercing evidence quotes (prefer primary bottleneck dimensions)
   const highlightedEvidence = useMemo(() => {
     const primarySet = new Set(report.next_patch.primary_moving_yaos);
     const prioritized = [...report.evidence_ledger].sort((a, b) => {
@@ -107,23 +112,37 @@ export function ReportScreen({
     });
   }, [report.evidence_ledger, sideFilter, tierFilter]);
 
+  const handleCopyPkLink = async () => {
+    const token = encodePkChallenge(report, pkNickname);
+    const url = buildPkChallengeUrl(token);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setPkCopied(true);
+    setTimeout(() => setPkCopied(false), 2000);
+  };
+
   const handleCopyText = async () => {
     const text = buildShareableText(report);
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Fallback for restricted clipboard contexts
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
     }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   const handleExportJson = () => {
@@ -138,65 +157,71 @@ export function ReportScreen({
 
   return (
     <div>
-      {/* Hero Shareable Card */}
+      {/* Hero Result Card: Direct NPC% vs Player% Verdict First */}
       <section className="panel-hero">
-        <div className="report-hero-top">
-          <div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span className={`pill ${campPillClass}`}>{report.archetype.camp}</span>
-              <span className="pill pill-gold">
-                {report.archetype.kegan_stage ?? KEGAN_TIER_MAP[report.archetype.inner_tier].stage}
-              </span>
-              <span className="pill">
-                {report.archetype.inner_tier}_{report.archetype.outer_tier} · 原型 #{report.archetype.id}
-              </span>
-              <span className="pill">
-                {report.standard_version ?? 'v3.0'} ·{' '}
-                {report.mode === 'exam'
-                  ? '6 关行为体检'
-                  : report.mode === 'llm'
-                    ? 'LLM 对抗审计'
-                    : '本地演示模式'}
-              </span>
-              {report.behavioral_exam?.overconfidence_crit && (
-                <span className="pill pill-npc">⚡ 高反差暴击</span>
-              )}
-              {report.meta.confidence !== 'high' && (
-                <span className="pill pill-trans">置信度：{report.meta.confidence}</span>
-              )}
-            </div>
-
-            <h1 className="archetype-title">{report.archetype.name}</h1>
-            <p className="diagnosis-line">{report.verdict.one_line_diagnosis}</p>
-            <p className="summary-text">{report.verdict.summary}</p>
-          </div>
-
-          <HexagramVisual
-            code={report.archetype.hexagram.code}
-            name={report.archetype.hexagram.name}
-            yaos={report.yaos}
-            subtitle={`本卦 · ${report.archetype.hexagram.code}`}
-          />
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span className={`pill ${verdictPillClass}`}>{split.verdictLabel}</span>
+          <span className="pill">{modeLabel}</span>
+          {report.behavioral_exam?.overconfidence_crit && (
+            <span className="pill pill-npc">⚡ 高反差暴击</span>
+          )}
+          {report.meta.confidence !== 'high' && (
+            <span className="pill pill-trans">置信度：{report.meta.confidence}</span>
+          )}
+          {prevNpcDelta !== null && (
+            <span
+              className={`pill ${prevNpcDelta < 0 ? 'pill-player' : prevNpcDelta > 0 ? 'pill-npc' : ''}`}
+            >
+              较上次 NPC {prevNpcDelta < 0 ? `${prevNpcDelta}%（觉醒中）` : prevNpcDelta > 0 ? `+${prevNpcDelta}%（惯性加深）` : '持平'}
+            </span>
+          )}
         </div>
 
-        <div className="meter-wrap">
-          <div className="meter-head">
-            <span style={{ fontWeight: 600 }}>玩家主体性指数</span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: meterColor }}>
-              {report.verdict.player_index} / 100
-              {delta !== null && (
-                <span style={{ marginLeft: 10, fontSize: 12, color: delta > 0 ? 'var(--jade)' : delta < 0 ? 'var(--vermilion)' : 'var(--text-muted)' }}>
-                  较上期 {delta > 0 ? `+${delta}（苏醒中）` : delta < 0 ? `${delta}（固化中）` : '持平'}
-                </span>
-              )}
-            </span>
+        {/* Direct 1-Second NPC% vs Player% Tug-of-War Block */}
+        <div className="npc-split-hero">
+          <div className="npc-split-numbers">
+            <div className="npc-split-side left">
+              <div className="npc-split-caption">你的 NPC 属性</div>
+              <div className="npc-split-value npc">
+                {split.npcPercent}
+                <span className="npc-split-unit">%</span>
+              </div>
+            </div>
+
+            <div className="npc-split-vs">VS</div>
+
+            <div className="npc-split-side right">
+              <div className="npc-split-caption">你的玩家属性</div>
+              <div className="npc-split-value player">
+                {split.playerPercent}
+                <span className="npc-split-unit">%</span>
+              </div>
+            </div>
           </div>
-          <div className="meter-track">
+
+          <div className="npc-split-bar" aria-label={`NPC ${split.npcPercent}%，玩家 ${split.playerPercent}%`}>
             <div
-              className="meter-fill"
-              style={{ width: `${report.verdict.player_index}%`, background: meterColor }}
+              className="npc-split-fill npc"
+              style={{ width: `${split.npcPercent}%` }}
             />
+            <div
+              className="npc-split-fill player"
+              style={{ width: `${split.playerPercent}%` }}
+            />
+            <span className="npc-split-midline" />
           </div>
+
+          <div className="npc-split-verdict">
+            <strong>{split.verdictLabel}</strong> · {split.verdictSub}
+          </div>
+        </div>
+
+        {/* Secondary Persona Classification */}
+        <div className="persona-summary-block">
+          <div className="persona-kicker">你的身份画像 · {report.archetype.camp}</div>
+          <h1 className="persona-title">{report.archetype.name}</h1>
+          <p className="diagnosis-line">{report.verdict.one_line_diagnosis}</p>
+          <p className="summary-text">{report.verdict.summary}</p>
         </div>
 
         {/* Trial 6 Self-Rating vs Finger-Capture Contrast Bar */}
@@ -222,7 +247,7 @@ export function ReportScreen({
             <div className="contrast-row" style={{ marginTop: 8 }}>
               <span className="contrast-label">前 5 关手指实录</span>
               <div className="meter-track">
-                <div className="meter-fill" style={{ width: `${report.behavioral_exam.objective_avg}%`, background: meterColor }} />
+                <div className="meter-fill" style={{ width: `${report.behavioral_exam.objective_avg}%`, background: 'var(--jade)' }} />
               </div>
               <span className="contrast-num">{report.behavioral_exam.objective_avg}%</span>
             </div>
@@ -235,12 +260,12 @@ export function ReportScreen({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <div>
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)' }}>
-                  双视角叠图：{report.mode === 'exam' ? '瞬时行为体检 vs 30 天现实审计' : '30 天现实审计 vs 瞬时行为体检'}
+                  双视角对比：{report.mode === 'exam' ? '瞬时行为测试 vs 30 天现实审计' : '30 天现实审计 vs 瞬时行为测试'}
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
                   另一份记录：
                   <strong style={{ color: 'var(--text)' }}>
-                    {counterpartEntry.archetype_name}（{counterpartEntry.hexagram_name} · 指数 {counterpartEntry.player_index}）
+                    NPC {100 - counterpartEntry.player_index}% · 玩家 {counterpartEntry.player_index}%（{counterpartEntry.archetype_name}）
                   </strong>
                   {' · '}
                   {Math.abs(report.verdict.player_index - counterpartEntry.player_index) >= 15
@@ -267,10 +292,10 @@ export function ReportScreen({
           <div className="dual-compare-box">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                想对照一下自己的“瞬时反应底牌”？再做一次 2.5 分钟 6 关行为体检，看看言行是否一致。
+                想对照一下自己的“瞬时反应底牌”？再做一次 2 分钟 6 关行为测试，看看言行是否一致。
               </span>
               <button className="btn btn-sm" onClick={onStartExam}>
-                ⚡ 补测 6 关体检
+                ⚡ 补测 6 关测试
               </button>
             </div>
           </div>
@@ -285,12 +310,11 @@ export function ReportScreen({
               >
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                   <span className={`pill ${ev.type === 'player_agency' ? 'pill-player' : 'pill-npc'}`}>
-                    {ev.type === 'player_agency' ? '玩家举证' : 'NPC 指控'}
+                    {ev.type === 'player_agency' ? '玩家特征' : 'NPC 抓包'}
                   </span>
-                  <span className="pill">{ev.tier}</span>
-                  <span className="pill">Y{ev.yao_index}</span>
+                  <span className="pill">{DIMENSION_SHORT_NAMES[ev.yao_index]}</span>
                   <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                    {ev.signal_id} · {ev.timestamp}
+                    {ev.timestamp}
                   </span>
                 </div>
                 <div className="evidence-quote">“{ev.excerpt}”</div>
@@ -303,13 +327,13 @@ export function ReportScreen({
         <div className="patch-grid">
           <div className="patch-box cool">
             <div style={{ fontSize: 12, fontWeight: 700, color: '#f6b19f', marginBottom: 4 }}>
-              下一周期 · 降温补丁
+              下一阶段 · 降温止损建议
             </div>
             <div style={{ fontSize: 14 }}>{report.next_patch.cool_down_action}</div>
           </div>
           <div className="patch-box wake">
             <div style={{ fontSize: 12, fontWeight: 700, color: '#9be8c8', marginBottom: 4 }}>
-              下一周期 · 唤醒补丁
+              下一阶段 · 唤醒破壁建议
             </div>
             <div style={{ fontSize: 14 }}>{report.next_patch.wake_up_action}</div>
           </div>
@@ -317,9 +341,9 @@ export function ReportScreen({
 
         <div className="action-bar">
           <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-            之卦演化目标：
+            下一阶段进化方向：
             <strong style={{ color: 'var(--gold)' }}>
-              {report.next_patch.target_hexagram.name} · {report.next_patch.target_archetype}
+              {report.next_patch.target_archetype}
             </strong>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -352,7 +376,7 @@ export function ReportScreen({
               {copied ? '✓ 已复制战报' : '复制战绩文案'}
             </button>
             <button type="button" className="btn" onClick={handleExportJson}>导出 JSON</button>
-            <button type="button" className="btn" onClick={onReset}>重新鉴定</button>
+            <button type="button" className="btn" onClick={onReset}>重新测试</button>
           </div>
         </div>
 
@@ -375,7 +399,7 @@ export function ReportScreen({
               {pkCopied ? '✓ 已复制 PK 挑战链接' : '复制 PK 挑战链接'}
             </button>
             <span style={{ width: '100%', fontSize: 12, color: 'var(--text-muted)' }}>
-              零后端机制：你的六爻得分与昵称会被编码进 URL #vs= 哈希中，不经过任何服务器。好友点开完成体检即可看到双人雷达 PK 对照卡。
+              零后端机制：你的 NPC 占比、六维得分与昵称会被编码进 URL #vs= 哈希中，不经过任何服务器。好友点开完成测试即可看到双人雷达 PK 对照卡。
             </span>
           </div>
         )}
@@ -390,27 +414,26 @@ export function ReportScreen({
         />
       )}
 
-      {/* Collapsible Expert Panel */}
+      {/* Collapsible Detail Panel */}
       <div style={{ marginTop: 18 }}>
         <button
           className="btn"
           style={{ width: '100%', justifyContent: 'space-between', borderRadius: 14, padding: '14px 18px' }}
           onClick={() => setExpertOpen((v) => !v)}
         >
-          <span>专家详情面板（完整六爻图、本卦→之卦、硬指标、铁证账本）</span>
+          <span>展开详细维度分析（6 维雷达、客观指标、实录明细）</span>
           <span>{expertOpen ? '收起 ▲' : '展开 ▼'}</span>
         </button>
 
         {expertOpen && (
           <div className="panel" style={{ marginTop: 12, display: 'grid', gap: 24 }}>
-            {/* 6-Yao Bars + Hexagon Radar */}
+            {/* 6-Dimension Bars + Hexagon Radar */}
             <div>
-              <div className="section-label">六爻完整评分（v3.0 融合标尺，上外卦现实 / 下内卦心智）</div>
+              <div className="section-label">六维行为评分（51–75 为最健康掌控区，过低僵化 / 过高过载都会拉高 NPC 属性）</div>
               <div className="yao-radar-layout">
                 <YaoRadarChart yaos={report.yaos} />
                 <div>
                   {report.yaos.map((y) => {
-                    const meta = YAO_META[y.index - 1];
                     const color =
                       y.state === 'old_yang'
                         ? 'var(--vermilion)'
@@ -420,10 +443,10 @@ export function ReportScreen({
                             ? 'var(--jade)'
                             : '#7d8594';
                     return (
-                      <div key={y.index} style={{ padding: '6px 0' }} title={meta?.frameworkAnchor}>
+                      <div key={y.index} style={{ padding: '7px 0' }}>
                         <div className="yao-row" style={{ padding: 0 }}>
                           <div style={{ fontSize: 13, fontWeight: 600 }}>
-                            Y{y.index} {y.name}
+                            {DIMENSION_SHORT_NAMES[y.index]}
                           </div>
                           <div className="yao-track">
                             <span className="yao-tick" style={{ left: '25%' }} />
@@ -435,15 +458,9 @@ export function ReportScreen({
                             {y.score}
                           </div>
                           <div className="yao-tag-col" style={{ fontSize: 12, color }}>
-                            {y.label}
-                            {y.is_moving ? ' *' : ''}
+                            {DIMENSION_STATE_LABELS[y.state]}
                           </div>
                         </div>
-                        {meta && (
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                            理论锚点：{meta.frameworkAnchor}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -452,40 +469,30 @@ export function ReportScreen({
               <HistoryTrendChart history={history} />
             </div>
 
-            {/* Hexagram Transformation */}
+            {/* Calibration Summary */}
             <div>
-              <div className="section-label">本卦 → 之卦推演</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                <HexagramVisual
-                  code={report.archetype.hexagram.code}
-                  name={report.archetype.hexagram.name}
-                  yaos={report.yaos}
-                  subtitle={`${report.archetype.name}`}
-                />
-                <div style={{ fontSize: 22, color: 'var(--gold)' }}>→</div>
-                <HexagramVisual
-                  code={report.next_patch.target_hexagram.code}
-                  name={report.next_patch.target_hexagram.name}
-                  subtitle={`${report.next_patch.target_archetype}`}
-                />
-                <div style={{ flex: 1, minWidth: 220, fontSize: 13, color: 'var(--text-muted)' }}>
-                  <div>时位判定：<strong style={{ color: 'var(--text)' }}>{report.meta.phase}</strong> — {report.meta.phase_reason}</div>
-                  <div style={{ marginTop: 6 }}>
-                    主动省电豁免：<strong style={{ color: 'var(--text)' }}>{report.meta.strategic_autopilot_ids.length} 条</strong>
-                  </div>
-                  <div style={{ marginTop: 6 }}>
-                    触发硬护栏：
-                    <strong style={{ color: 'var(--gold)' }}>
-                      {report.meta.guardrails_triggered.join(', ') || '无'}
-                    </strong>
-                  </div>
+              <div className="section-label">系统校准与进化方向</div>
+              <div style={{ padding: '14px 16px', borderRadius: 12, border: '1px solid var(--border)', background: 'rgba(255,255,255,0.025)', display: 'grid', gap: 6, fontSize: 13, color: 'var(--text-muted)' }}>
+                <div>
+                  当前画像 → 目标画像：
+                  <strong style={{ color: 'var(--text)' }}> {report.archetype.name}</strong>
+                  {' → '}
+                  <strong style={{ color: 'var(--gold)' }}>{report.next_patch.target_archetype}</strong>
+                </div>
+                <div>
+                  周期状态：<strong style={{ color: 'var(--text)' }}>{PHASE_LABELS[report.meta.phase] ?? report.meta.phase}</strong> — {report.meta.phase_reason}
+                </div>
+                <div>
+                  主动省电豁免：<strong style={{ color: 'var(--text)' }}>{report.meta.strategic_autopilot_ids.length} 条</strong>
+                  {' · '}
+                  触发校准护栏：<strong style={{ color: 'var(--gold)' }}>{report.meta.guardrails_triggered.join(', ') || '无'}</strong>
                 </div>
               </div>
             </div>
 
             {/* Pre-metrics & Domain Slices */}
             <div>
-              <div className="section-label">本地客观硬指标（v3.0 Pre-Metrics）</div>
+              <div className="section-label">客观行为指标（Pre-Metrics）</div>
               <div className="stats-row" style={{ marginTop: 0 }}>
                 <div className="stat-box">
                   <div className="stat-label">有效词量 / 信号数</div>
@@ -514,7 +521,7 @@ export function ReportScreen({
                   <div className="stat-value">{Math.round(report.pre_metrics.lexical_repetition_rate * 100)}%</div>
                 </div>
                 <div className="stat-box">
-                  <div className="stat-label">套话率(LSM) / 真实度</div>
+                  <div className="stat-label">套话率 / 真实度</div>
                   <div className="stat-value" style={{ fontSize: 16 }}>
                     {Math.round((report.pre_metrics.cliche_lsm_rate ?? 0) * 100)}% / {Math.round((report.pre_metrics.authentic_detail_rate ?? 0) * 100)}%
                   </div>
@@ -545,7 +552,7 @@ export function ReportScreen({
                       <div key={d.domain} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 48px', gap: 10, alignItems: 'center' }}>
                         <span style={{ fontSize: 13 }}>{DOMAIN_LABELS[d.domain] ?? d.domain}</span>
                         <div className="meter-track">
-                          <div className="meter-fill" style={{ width: `${d.player_ratio}%`, background: 'var(--gold)' }} />
+                          <div className="meter-fill" style={{ width: `${d.player_ratio}%`, background: 'var(--jade)' }} />
                         </div>
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, textAlign: 'right' }}>
                           {d.player_ratio}%
@@ -561,7 +568,7 @@ export function ReportScreen({
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
                 <div className="section-label" style={{ marginBottom: 0 }}>
-                  回源铁证账本（校验通过率 {Math.round(report.meta.evidence_pass_rate * 100)}%，丢弃 {report.meta.rejected_evidence_count} 条）
+                  回源证据账本（核验通过率 {Math.round(report.meta.evidence_pass_rate * 100)}%，丢弃 {report.meta.rejected_evidence_count} 条）
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {(['all', 'npc_rigid', 'player_agency'] as const).map((s) => (
@@ -571,7 +578,7 @@ export function ReportScreen({
                       style={sideFilter === s ? { borderColor: 'var(--gold)', color: 'var(--gold)' } : undefined}
                       onClick={() => setSideFilter(s)}
                     >
-                      {s === 'all' ? '全部' : s === 'npc_rigid' ? 'NPC 指控' : '玩家举证'}
+                      {s === 'all' ? '全部' : s === 'npc_rigid' ? 'NPC 抓包' : '玩家特征'}
                     </button>
                   ))}
                   {(['all', 'T1', 'T2', 'T3'] as const).map((t) => (
@@ -598,12 +605,12 @@ export function ReportScreen({
                     >
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                         <span className={`pill ${ev.type === 'player_agency' ? 'pill-player' : 'pill-npc'}`}>
-                          {ev.type === 'player_agency' ? '玩家举证' : 'NPC 指控'}
+                          {ev.type === 'player_agency' ? '玩家特征' : 'NPC 抓包'}
                         </span>
                         <span className="pill">{ev.tier}</span>
-                        <span className="pill">Y{ev.yao_index}</span>
+                        <span className="pill">{DIMENSION_SHORT_NAMES[ev.yao_index]}</span>
                         <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
-                          {ev.signal_id} · {ev.timestamp}
+                          {ev.timestamp}
                         </span>
                       </div>
                       <div className="evidence-quote">“{ev.excerpt}”</div>

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import {
   applyBossTurn,
+  computePlayerIndexFromScores,
   createBossBattle,
+  DIMENSION_SHORT_NAMES,
+  getNpcPlayerSplit,
   type AuditReport,
   type BossBattleState,
   type BossCard
@@ -13,7 +16,6 @@ import {
   playTrapReceipt,
   playUnlock
 } from '../lib/sound';
-import { HexagramVisual } from './HexagramVisual';
 
 interface BossBattleModalProps {
   report: AuditReport;
@@ -32,6 +34,9 @@ export function BossBattleModal({ report, onClose }: BossBattleModalProps) {
 
   const currentTurn = state.turns[state.turnIndex];
   const lastLog = state.logs[state.logs.length - 1];
+
+  const livePlayerPct = computePlayerIndexFromScores(state.currentScores);
+  const liveSplit = getNpcPlayerSplit(livePlayerPct);
 
   const handleChooseCard = (card: BossCard) => {
     if (state.status !== 'playing') return;
@@ -109,24 +114,52 @@ export function BossBattleModal({ report, onClose }: BossBattleModalProps) {
           </span>
         </div>
 
-        {/* Live Hexagram Evolution */}
-        <div className="boss-hex-strip">
-          <HexagramVisual
-            code={state.currentIChing.hexagram.code}
-            name={state.currentIChing.hexagram.name}
-            yaos={state.currentIChing.yaos}
-            subtitle={
-              state.status === 'playing'
-                ? `当前推演 · ${state.currentIChing.archetype.name}`
-                : `终局定卦 · ${state.currentIChing.archetype.name}`
-            }
-          />
+        {/* Live NPC% vs Target Persona Strip */}
+        <div className="boss-live-strip">
+          <div className="boss-live-card current">
+            <div className="pk-role-tag">
+              {state.status === 'playing' ? '当前实时状态' : '终局状态'}
+            </div>
+            <div className="boss-live-pct">
+              <span style={{ color: 'var(--vermilion)' }}>{liveSplit.npcPercent}% NPC</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: 13 }}> / </span>
+              <span style={{ color: 'var(--jade)' }}>{liveSplit.playerPercent}% 玩家</span>
+            </div>
+            <div className="boss-live-name">{state.currentIChing.archetype.name}</div>
+            <div className="boss-dim-dots">
+              {state.currentIChing.yaos.map((y) => {
+                const cls =
+                  y.state === 'old_yang'
+                    ? 'overload'
+                    : y.state === 'old_yin'
+                      ? 'rigid'
+                      : y.state === 'young_yang'
+                        ? 'good'
+                        : 'auto';
+                return (
+                  <span
+                    key={y.index}
+                    className={`boss-dim-dot ${cls}`}
+                    title={`${DIMENSION_SHORT_NAMES[y.index]}：${y.score}`}
+                  >
+                    {DIMENSION_SHORT_NAMES[y.index].slice(0, 2)}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="boss-hex-arrow">→</div>
-          <HexagramVisual
-            code={state.targetHexagram.code}
-            name={state.targetHexagram.name}
-            subtitle={`目标之卦 · ${state.targetArchetype.name}`}
-          />
+
+          <div className="boss-live-card target">
+            <div className="pk-role-tag">目标画像</div>
+            <div className="boss-live-name" style={{ color: 'var(--gold)', marginTop: 6 }}>
+              {state.targetArchetype.name}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+              {state.targetArchetype.camp}
+            </div>
+          </div>
         </div>
 
         {/* Last Turn Feedback Toast */}
@@ -144,7 +177,7 @@ export function BossBattleModal({ report, onClose }: BossBattleModalProps) {
               上回合「{lastLog.card.title}」
               {lastLog.flippedYaos.length > 0 && (
                 <span style={{ color: 'var(--jade)', marginLeft: 8 }}>
-                  ⚡ 翻转 {lastLog.flippedYaos.map((y) => `Y${y}`).join('、')}
+                  ⚡ 维度突破：{lastLog.flippedYaos.map((y) => DIMENSION_SHORT_NAMES[y]).join('、')}
                 </span>
               )}
             </div>
@@ -213,7 +246,7 @@ export function BossBattleModal({ report, onClose }: BossBattleModalProps) {
                   </span>
                   <span style={{ fontWeight: 600 }}>{l.card.title}</span>
                   <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                    {l.beforeHexagram.name} → {l.afterHexagram.name}
+                    {l.beforeArchetype} → {l.afterArchetype}
                   </span>
                 </div>
               ))}

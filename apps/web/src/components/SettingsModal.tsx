@@ -58,7 +58,7 @@ export function SettingsModal({ settings, onSave, onClose }: SettingsModalProps)
 
         {draft.mode === 'local' ? (
           <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 0 }}>
-            纯浏览器本地运行确定性启发式分析 + 证据回源校验 + 5 条硬护栏 + 64 卦易理内核，无需 API Key，数据绝不离开当前设备。
+            纯浏览器本地运行确定性启发式分析 + 证据回源校验 + 5 条硬护栏 + 12 画像匹配内核，无需 API Key，数据绝不离开当前设备。
           </p>
         ) : (
           <>

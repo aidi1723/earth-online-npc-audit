@@ -207,11 +207,11 @@ export function ImportScreen({
       <section className="hero-intro">
         <h1>在「地球 Online」里，你是在跑脚本，还是亲自接管角色？</h1>
         <p>
-          基于 <strong>v3.0 融合判定标准</strong>（Kegan 成人发展 × High Agency × Song 时序熵 × LIWC-22 × 易理六爻），丢入你最近的聊天记录、工作周报、日记或博客，本地先算硬指标再做对抗取证。
+          基于多维行为与认知科学标准（自主性 × 主客体抽离 × 行为熵 × 语言真实度），丢入你最近的聊天记录、工作周报、日记或博客，本地先算硬指标再做对抗取证，直接测出你的 NPC 浓度。
         </p>
         <details style={{ marginTop: 12, fontSize: 13, color: 'var(--text-muted)' }}>
           <summary style={{ cursor: 'pointer', color: 'var(--gold)', fontWeight: 600 }}>
-            查看 v3.0 融合判定宪章（5 条不可动摇公理）
+            查看核心判定原则（5 条底层公理）
           </summary>
           <div style={{ display: 'grid', gap: 8, marginTop: 10, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-soft)' }}>
             {CORE_AXIOMS.map((axiom) => (
@@ -257,7 +257,7 @@ export function ImportScreen({
           <div className="exam-badge-preview">
             {['入场协议', '快门广场', '规则暗改', '从众盲门', '气球代价', '台词镜子'].map((label, i) => (
               <span key={label} className="pill">
-                Y{i + 1} · {label}
+                0{i + 1} · {label}
               </span>
             ))}
           </div>
@@ -450,7 +450,7 @@ export function ImportScreen({
             )}
             {preMetrics.span_days < 7 && (
               <div className="warn-banner">
-                温馨提示：时间跨度不足 7 天，确定性护栏将自动冻结 Y3（策略覆写）判定，避免短周期误伤。
+                温馨提示：时间跨度不足 7 天，系统护栏将自动冻结「策略更新」维度判定，避免短周期误伤。
               </div>
             )}
 
@@ -528,9 +528,11 @@ export function ImportScreen({
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                   {h.created_at.slice(0, 10)} · {h.mode === 'exam' ? '6关体检' : h.mode === 'llm' ? 'LLM' : '本地'}
                 </div>
-                <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>{h.archetype_name}</div>
+                <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
+                  NPC {100 - h.player_index}% · 玩家 {h.player_index}%
+                </div>
                 <div style={{ fontSize: 12, color: 'var(--gold)', marginTop: 2 }}>
-                  {h.hexagram_name} · 指数 {h.player_index}
+                  {h.archetype_name}
                 </div>
               </button>
             ))}
