@@ -3,6 +3,18 @@ import type { AuditReport } from '@npc-audit/core';
 export const PUBLIC_DEMO_URL = 'https://aidi1723.github.io/earth-online-npc-audit/';
 
 /**
+ * Build a shareable zero-backend Friend PK URL using URL hash (#vs=...).
+ * On file:// (standalone offline HTML), falls back to the hosted public URL.
+ */
+export function buildPkChallengeUrl(token: string): string {
+  const safeToken = encodeURIComponent(token);
+  if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+    return `${window.location.origin}${window.location.pathname}#vs=${safeToken}`;
+  }
+  return `${PUBLIC_DEMO_URL}#vs=${safeToken}`;
+}
+
+/**
  * Generate a punchy, share-ready plain-text summary for WeChat / Moments / Jike.
  */
 export function buildShareableText(report: AuditReport): string {

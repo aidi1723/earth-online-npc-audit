@@ -1,5 +1,11 @@
-import { lazy, Suspense, useState } from 'react';
-import type { AuditReport, SignalStream } from '@npc-audit/core';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import {
+  decodePkChallenge,
+  extractPkTokenFromLocation,
+  type AuditReport,
+  type PkChallenge,
+  type SignalStream
+} from '@npc-audit/core';
 import type { PipelineProgressEvent } from '@npc-audit/auditor';
 import { BehavioralExam } from './components/exam/BehavioralExam';
 import { LandingScreen } from './components/LandingScreen';
@@ -44,6 +50,41 @@ export default function App() {
   const [runError, setRunError] = useState<string | undefined>();
   const [report, setReport] = useState<AuditReport | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [friendChallenge, setFriendChallenge] = useState<PkChallenge | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const token = extractPkTokenFromLocation(window.location);
+    return token ? decodePkChallenge(token) : null;
+  });
+
+  useEffect(() => {
+    const syncChallengeFromUrl = () => {
+      const token = extractPkTokenFromLocation(window.location);
+      setFriendChallenge(token ? decodePkChallenge(token) : null);
+    };
+    window.addEventListener('hashchange', syncChallengeFromUrl);
+    return () => window.removeEventListener('hashchange', syncChallengeFromUrl);
+  }, []);
+
+  const handleDismissFriendChallenge = () => {
+    setFriendChallenge(null);
+    try {
+      const url = new URL(window.location.href);
+      let changed = false;
+      if (url.searchParams.has('vs')) {
+        url.searchParams.delete('vs');
+        changed = true;
+      }
+      if (url.hash && /(?:^#|&)vs=/i.test(url.hash)) {
+        url.hash = '';
+        changed = true;
+      }
+      if (changed) {
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // Safe fallback for file:// standalone mode
+    }
+  };
 
   const handleToggleMute = () => {
     const next = !muted;
@@ -160,6 +201,8 @@ export default function App() {
         {screen === 'landing' && (
           <LandingScreen
             history={history}
+            friendChallenge={friendChallenge}
+            onDismissFriendChallenge={handleDismissFriendChallenge}
             onStartExam={() => setScreen('exam')}
             onOpenAdvanced={
               IS_STANDALONE
@@ -233,6 +276,8 @@ export default function App() {
             history={history}
             previousEntry={previousEntry}
             counterpartEntry={counterpartEntry}
+            friendChallenge={friendChallenge}
+            onDismissFriendChallenge={handleDismissFriendChallenge}
             onStartExam={() => setScreen('exam')}
             onLoadReport={(entry) => {
               setReport(entry.report);

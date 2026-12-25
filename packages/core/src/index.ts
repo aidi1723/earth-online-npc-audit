@@ -5,3 +5,5 @@ export * from './guardrails';
 export * from './iching-engine';
 export * from './pii-scrubber';
 export * from './behavioral-exam';
+export * from './pk-share';
+export * from './boss-battle';

@@ -1,8 +1,11 @@
+import type { PkChallenge } from '@npc-audit/core';
 import type { HistoryEntry } from '../lib/storage';
 import { HistoryTrendChart } from './HistoryTrendChart';
 
 interface LandingScreenProps {
   history: HistoryEntry[];
+  friendChallenge?: PkChallenge | null;
+  onDismissFriendChallenge?: () => void;
   onStartExam: () => void;
   onOpenAdvanced?: () => void;
   onLoadHistoryReport: (entry: HistoryEntry) => void;
@@ -20,13 +23,41 @@ const STAGES = [
 
 export function LandingScreen({
   history,
+  friendChallenge,
+  onDismissFriendChallenge,
   onStartExam,
   onOpenAdvanced,
   onLoadHistoryReport,
   onClearHistory
 }: LandingScreenProps) {
+  const friendLabel = friendChallenge?.name || '一位好友';
+
   return (
     <div className="landing-stage">
+      {friendChallenge && (
+        <div className="pk-banner">
+          <div className="pk-banner-info">
+            <span className="pill pill-gold">⚔️ 好友发起地球 Online 身份 PK 挑战</span>
+            <div className="pk-banner-title">
+              <strong>{friendLabel}</strong> 鉴定为「{friendChallenge.archetype_name}」
+            </div>
+            <div className="pk-banner-meta">
+              {friendChallenge.hexagram_name} · {friendChallenge.camp} · 玩家指数{' '}
+              <strong style={{ color: 'var(--frost)' }}>{friendChallenge.player_index}</strong> / 100
+            </div>
+          </div>
+          {onDismissFriendChallenge && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={onDismissFriendChallenge}
+            >
+              忽略挑战，单独自测
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="landing-pills">
         <span className="pill pill-player">约 2 分钟 · 免登录 · 零 API</span>
         <span className="pill pill-gold">纯浏览器本地运算</span>
@@ -43,7 +74,7 @@ export function LandingScreen({
 
       <div className="landing-cta-wrap">
         <button type="button" className="btn btn-primary landing-cta" onClick={onStartExam}>
-          ⚡ 开始 6 关体检 →
+          {friendChallenge ? '⚔️ 接受挑战，开始 6 关体检 →' : '⚡ 开始 6 关体检 →'}
         </button>
       </div>
 

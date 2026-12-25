@@ -1,9 +1,21 @@
 import { useMemo, useState } from 'react';
-import { KEGAN_TIER_MAP, YAO_META, type AuditReport } from '@npc-audit/core';
-import { buildShareableText, renderShareCardDataUrl } from '../lib/export-card';
+import {
+  encodePkChallenge,
+  KEGAN_TIER_MAP,
+  YAO_META,
+  type AuditReport,
+  type PkChallenge
+} from '@npc-audit/core';
+import {
+  buildPkChallengeUrl,
+  buildShareableText,
+  renderShareCardDataUrl
+} from '../lib/export-card';
 import type { HistoryEntry } from '../lib/storage';
+import { BossBattleModal } from './BossBattleModal';
 import { HexagramVisual } from './HexagramVisual';
 import { HistoryTrendChart } from './HistoryTrendChart';
+import { PkCompareCard } from './PkCompareCard';
 import { ShareCardModal } from './ShareCardModal';
 import { YaoRadarChart } from './YaoRadarChart';
 
@@ -12,6 +24,8 @@ interface ReportScreenProps {
   history?: HistoryEntry[];
   previousEntry?: HistoryEntry;
   counterpartEntry?: HistoryEntry;
+  friendChallenge?: PkChallenge | null;
+  onDismissFriendChallenge?: () => void;
   onStartExam?: () => void;
   onLoadReport?: (entry: HistoryEntry) => void;
   onReset: () => void;
@@ -30,6 +44,8 @@ export function ReportScreen({
   history = [],
   previousEntry,
   counterpartEntry,
+  friendChallenge,
+  onDismissFriendChallenge,
   onStartExam,
   onLoadReport,
   onReset
@@ -37,8 +53,29 @@ export function ReportScreen({
   const [expertOpen, setExpertOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareImageUrl, setShareImageUrl] = useState<string | null>(null);
+  const [bossOpen, setBossOpen] = useState(false);
+  const [pkOpen, setPkOpen] = useState(false);
+  const [pkNickname, setPkNickname] = useState('');
+  const [pkCopied, setPkCopied] = useState(false);
   const [sideFilter, setSideFilter] = useState<'all' | 'npc_rigid' | 'player_agency'>('all');
   const [tierFilter, setTierFilter] = useState<'all' | 'T1' | 'T2' | 'T3'>('all');
+
+  const handleCopyPkLink = async () => {
+    const token = encodePkChallenge(report, pkNickname);
+    const url = buildPkChallengeUrl(token);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setPkCopied(true);
+    setTimeout(() => setPkCopied(false), 2000);
+  };
 
   const isPlayer = report.archetype.camp.includes('玩家');
   const isTransition = report.archetype.camp.includes('过渡');
@@ -287,8 +324,23 @@ export function ReportScreen({
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button
+              type="button"
               className="btn btn-primary"
               style={{ padding: '9px 18px' }}
+              onClick={() => setBossOpen(true)}
+            >
+              🎮 挑战你的专属 Boss 关
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setPkOpen((v) => !v)}
+            >
+              ⚔️ 邀请好友 PK
+            </button>
+            <button
+              type="button"
+              className="btn"
               onClick={() => {
                 const url = renderShareCardDataUrl(report);
                 if (url) setShareImageUrl(url);
@@ -296,14 +348,47 @@ export function ReportScreen({
             >
               生成分享长图 (PNG)
             </button>
-            <button className="btn" onClick={() => void handleCopyText()}>
+            <button type="button" className="btn" onClick={() => void handleCopyText()}>
               {copied ? '✓ 已复制战报' : '复制战绩文案'}
             </button>
-            <button className="btn" onClick={handleExportJson}>导出 JSON</button>
-            <button className="btn" onClick={onReset}>重新鉴定</button>
+            <button type="button" className="btn" onClick={handleExportJson}>导出 JSON</button>
+            <button type="button" className="btn" onClick={onReset}>重新鉴定</button>
           </div>
         </div>
+
+        {pkOpen && (
+          <div className="pk-share-bar">
+            <input
+              type="text"
+              className="input"
+              maxLength={16}
+              value={pkNickname}
+              onChange={(e) => setPkNickname(e.target.value)}
+              placeholder="可选：填入你的昵称（如：地球摸鱼侠）"
+            />
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ padding: '9px 16px' }}
+              onClick={() => void handleCopyPkLink()}
+            >
+              {pkCopied ? '✓ 已复制 PK 挑战链接' : '复制 PK 挑战链接'}
+            </button>
+            <span style={{ width: '100%', fontSize: 12, color: 'var(--text-muted)' }}>
+              零后端机制：你的六爻得分与昵称会被编码进 URL #vs= 哈希中，不经过任何服务器。好友点开完成体检即可看到双人雷达 PK 对照卡。
+            </span>
+          </div>
+        )}
       </section>
+
+      {/* Friend PK Comparison Card (shown automatically when opened via #vs=... link) */}
+      {friendChallenge && (
+        <PkCompareCard
+          report={report}
+          friend={friendChallenge}
+          onDismiss={onDismissFriendChallenge}
+        />
+      )}
 
       {/* Collapsible Expert Panel */}
       <div style={{ marginTop: 18 }}>
@@ -537,6 +622,13 @@ export function ReportScreen({
           report={report}
           imageDataUrl={shareImageUrl}
           onClose={() => setShareImageUrl(null)}
+        />
+      )}
+
+      {bossOpen && (
+        <BossBattleModal
+          report={report}
+          onClose={() => setBossOpen(false)}
         />
       )}
     </div>

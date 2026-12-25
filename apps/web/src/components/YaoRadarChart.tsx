@@ -1,8 +1,11 @@
-import type { YaoResult } from '@npc-audit/core';
+import type { ScoreTuple, YaoResult } from '@npc-audit/core';
 
 interface YaoRadarChartProps {
   yaos: YaoResult[];
   size?: number;
+  compareScores?: ScoreTuple;
+  compareLabel?: string;
+  selfLabel?: string;
 }
 
 const SHORT_NAMES: Record<number, string> = {
@@ -32,7 +35,13 @@ function polar(cx: number, cy: number, radius: number, angleDeg: number) {
   };
 }
 
-export function YaoRadarChart({ yaos, size = 280 }: YaoRadarChartProps) {
+export function YaoRadarChart({
+  yaos,
+  size = 280,
+  compareScores,
+  compareLabel,
+  selfLabel = '我'
+}: YaoRadarChartProps) {
   const cx = 160;
   const cy = 140;
   const maxR = 88;
@@ -48,6 +57,17 @@ export function YaoRadarChart({ yaos, size = 280 }: YaoRadarChartProps) {
   });
 
   const dataPolygon = dataPoints.map((d) => `${d.pt.x.toFixed(1)},${d.pt.y.toFixed(1)}`).join(' ');
+
+  const comparePoints = compareScores
+    ? VERTEX_ORDER.map((v) => {
+        const score = Math.min(100, Math.max(0, Math.round(compareScores[v.yaoIndex - 1] ?? 0)));
+        const pt = polar(cx, cy, (score / 100) * maxR, v.angleDeg);
+        return { ...v, score, pt };
+      })
+    : null;
+  const comparePolygon = comparePoints
+    ? comparePoints.map((d) => `${d.pt.x.toFixed(1)},${d.pt.y.toFixed(1)}`).join(' ')
+    : null;
 
   return (
     <div className="radar-wrap">
@@ -106,6 +126,31 @@ export function YaoRadarChart({ yaos, size = 280 }: YaoRadarChartProps) {
           strokeWidth={1}
         />
 
+        {/* Optional friend comparison polygon */}
+        {comparePolygon && comparePoints && (
+          <g>
+            <polygon
+              points={comparePolygon}
+              fill="rgba(110,168,254,0.16)"
+              stroke="#6ea8fe"
+              strokeWidth={2}
+              strokeDasharray="5 3"
+              strokeLinejoin="round"
+            />
+            {comparePoints.map((d) => (
+              <circle
+                key={`cmp-${d.yaoIndex}`}
+                cx={d.pt.x}
+                cy={d.pt.y}
+                r={3.5}
+                fill="#6ea8fe"
+                stroke="#111216"
+                strokeWidth={1.2}
+              />
+            ))}
+          </g>
+        )}
+
         {/* Score polygon */}
         <polygon
           points={dataPolygon}
@@ -163,6 +208,18 @@ export function YaoRadarChart({ yaos, size = 280 }: YaoRadarChartProps) {
         })}
       </svg>
       <div className="radar-zone-label">▼ 内卦 · 心智内核（Y1 / Y2 / Y3）</div>
+      {compareScores && (
+        <div className="radar-legend">
+          <span className="radar-legend-item">
+            <span className="radar-dot me" />
+            {selfLabel}
+          </span>
+          <span className="radar-legend-item">
+            <span className="radar-dot friend" />
+            {compareLabel ?? '好友'}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
