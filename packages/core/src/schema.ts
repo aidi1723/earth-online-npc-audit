@@ -44,7 +44,8 @@ export const SourceTypeSchema = z.enum([
   'work_log',
   'blog_rss',
   'social_feed',
-  'diary'
+  'diary',
+  'github'
 ]);
 export type SourceType = z.infer<typeof SourceTypeSchema>;
 

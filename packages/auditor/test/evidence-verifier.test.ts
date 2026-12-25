@@ -5,7 +5,8 @@ import {
   verifyEvidenceLedger
 } from '../src/evidence-verifier';
 import { runAuditPipeline } from '../src/pipeline';
-import type { StructuredLlmClient } from '../src/llm-client';
+import { OpenAICompatibleClient, type StructuredLlmClient } from '../src/llm-client';
+import { z } from 'zod';
 
 const SAMPLE_SIGNALS: AtomicSignal[] = [
   {
@@ -153,5 +154,38 @@ describe('evidence-verifier', () => {
     expect(report.evidence_ledger).toHaveLength(1);
     expect(report.meta.guardrails_triggered).toContain('ACTION_CEILING_TRIGGERED');
     expect(report.yaos[4]!.score).toBe(45);
+  });
+
+  it('falls back gracefully when upstream LLM rejects response_format with HTTP 400', async () => {
+    const seenBodies: Array<Record<string, unknown>> = [];
+    const mockFetcher: typeof fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      seenBodies.push(body);
+      if (body.response_format) {
+        return new Response('response_format is not supported', { status: 400 });
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: '```json\n{"ok":true}\n```' } }]
+        }),
+        { status: 200 }
+      );
+    };
+
+    const client = new OpenAICompatibleClient({
+      baseUrl: 'https://example.com/v1',
+      model: 'tiny-reasoning-model',
+      fetcher: mockFetcher
+    });
+
+    const parsed = await client.completeJson(
+      'fallback_test',
+      [{ role: 'user', content: 'test' }],
+      z.object({ ok: z.boolean() })
+    );
+    expect(parsed).toEqual({ ok: true });
+    expect(seenBodies).toHaveLength(2);
+    expect(seenBodies[0]!.response_format).toBeDefined();
+    expect(seenBodies[1]!.response_format).toBeUndefined();
   });
 });

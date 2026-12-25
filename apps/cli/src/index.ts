@@ -2,7 +2,12 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { AtomicSignal, AuditReport } from '@npc-audit/core';
-import { autoParseInput, fetchRssBlog, mergeSignals } from '@npc-audit/adapters';
+import {
+  autoParseInput,
+  fetchGithubSignals,
+  fetchRssBlog,
+  mergeSignals
+} from '@npc-audit/adapters';
 import {
   BENCHMARK_CASES,
   runAuditPipeline,
@@ -209,7 +214,12 @@ async function runAuditCommand(positionals: string[], values: Record<string, str
 
   const signalGroups: AtomicSignal[][] = [];
   for (const input of positionals) {
-    if (/^https?:\/\//i.test(input)) {
+    if (/^https?:\/\/(www\.)?github\.com\//i.test(input) || /^github:/i.test(input)) {
+      console.error(`[adapter] 正在拉取 GitHub 公开轨迹: ${input}`);
+      const res = await fetchGithubSignals(input);
+      signalGroups.push(res.signals);
+      console.error(`[adapter] GitHub 提取 ${res.signals.length} 条信号`);
+    } else if (/^https?:\/\//i.test(input)) {
       console.error(`[adapter] 正在抓取 RSS: ${input}`);
       const res = await fetchRssBlog(input);
       signalGroups.push(res.signals);

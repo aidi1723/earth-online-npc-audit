@@ -12,19 +12,22 @@ const SETTINGS_KEY = 'earth_online_audit_settings_v1';
 const HISTORY_KEY = 'earth_online_audit_history_v1';
 const MAX_HISTORY = 20;
 
+const IS_DEV = Boolean(import.meta.env.DEV);
+
 export const DEFAULT_LLM_SETTINGS: LlmSettings = {
   mode: 'local',
   baseUrl: 'https://api.openai.com/v1',
   apiKey: '',
   model: 'gpt-4o-mini',
-  useProxy: true
+  useProxy: IS_DEV
 };
 
 export function loadSettings(): LlmSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_LLM_SETTINGS;
-    return { ...DEFAULT_LLM_SETTINGS, ...(JSON.parse(raw) as Partial<LlmSettings>) };
+    const merged = { ...DEFAULT_LLM_SETTINGS, ...(JSON.parse(raw) as Partial<LlmSettings>) };
+    return IS_DEV ? merged : { ...merged, useProxy: false };
   } catch {
     return DEFAULT_LLM_SETTINGS;
   }

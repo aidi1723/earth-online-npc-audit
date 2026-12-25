@@ -10,6 +10,7 @@ export * from './markdown-log';
 export * from './ai-chat-export';
 export * from './rss-blog';
 export * from './social-feed';
+export * from './github-activity';
 
 export interface AutoParseInputOptions {
   filename?: string;

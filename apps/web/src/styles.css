@@ -1700,3 +1700,40 @@ select {
   opacity: 1;
   background: rgba(217, 185, 140, 0.1);
 }
+
+/* ── Review Polish: Trial 1 Variants & Share Card Modal ── */
+.darkux-inline-trigger {
+  cursor: pointer;
+}
+
+.darkux-inline-trigger:hover {
+  text-decoration: underline;
+  color: #334155;
+}
+
+.darkux-footer-note {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.share-modal {
+  max-width: 560px;
+}
+
+.share-preview-scroll {
+  max-height: 62vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #0d0e12;
+  padding: 6px;
+}
+
+.share-preview-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MIRROR_DILEMMA, type Trial6Telemetry } from '@npc-audit/core';
+import { MIRROR_DILEMMAS, type Trial6Telemetry } from '@npc-audit/core';
 import { playCalmSkip, playCorrect } from '../../lib/sound';
 
 interface Trial6Props {
@@ -7,8 +7,12 @@ interface Trial6Props {
 }
 
 export function Trial6Mirror({ onDone }: Trial6Props) {
+  const dilemma = useMemo(
+    () => MIRROR_DILEMMAS[Math.floor(Math.random() * MIRROR_DILEMMAS.length)]!,
+    []
+  );
   const [step, setStep] = useState<'choice' | 'slider'>('choice');
-  const [remainingMs, setRemainingMs] = useState(MIRROR_DILEMMA.countdownMs);
+  const [remainingMs, setRemainingMs] = useState(dilemma.countdownMs);
   const [selfRated, setSelfRated] = useState(65);
   const lastSecRef = useRef<number>(5);
   const choiceStartRef = useRef<number>(performance.now());
@@ -20,19 +24,19 @@ export function Trial6Mirror({ onDone }: Trial6Props) {
   } | null>(null);
 
   const shuffledOptions = useMemo(() => {
-    const arr = [...MIRROR_DILEMMA.options];
+    const arr = [...dilemma.options];
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [arr[i], arr[j]] = [arr[j]!, arr[i]!];
     }
     return arr;
-  }, []);
+  }, [dilemma]);
 
   useEffect(() => {
     if (step !== 'choice') return;
     const timer = window.setInterval(() => {
       const elapsed = performance.now() - choiceStartRef.current;
-      const left = Math.max(0, MIRROR_DILEMMA.countdownMs - elapsed);
+      const left = Math.max(0, dilemma.countdownMs - elapsed);
       setRemainingMs(left);
 
       const curSec = Math.ceil(left / 1000);
@@ -48,14 +52,14 @@ export function Trial6Mirror({ onDone }: Trial6Props) {
             pickedOptionId: null,
             pickedHonest: false,
             timedOut: true,
-            choiceReactionMs: MIRROR_DILEMMA.countdownMs
+            choiceReactionMs: dilemma.countdownMs
           };
           setStep('slider');
         }
       }
     }, 60);
     return () => window.clearInterval(timer);
-  }, [step]);
+  }, [step, dilemma]);
 
   const handleSelect = (optionId: string, isHonest: boolean) => {
     if (choiceResultRef.current) return;
@@ -74,7 +78,7 @@ export function Trial6Mirror({ onDone }: Trial6Props) {
       pickedOptionId: null,
       pickedHonest: false,
       timedOut: true,
-      choiceReactionMs: MIRROR_DILEMMA.countdownMs
+      choiceReactionMs: dilemma.countdownMs
     };
     onDone({
       ...res,
@@ -82,7 +86,7 @@ export function Trial6Mirror({ onDone }: Trial6Props) {
     });
   };
 
-  const pct = Math.max(0, Math.min(100, (remainingMs / MIRROR_DILEMMA.countdownMs) * 100));
+  const pct = Math.max(0, Math.min(100, (remainingMs / dilemma.countdownMs) * 100));
   const ratingMood =
     selfRated >= 85
       ? '满血自信！马上对照你的手指实录'
@@ -114,7 +118,7 @@ export function Trial6Mirror({ onDone }: Trial6Props) {
             />
           </div>
           <p className="exam-instruction" style={{ fontSize: 16, color: 'var(--text)' }}>
-            {MIRROR_DILEMMA.prompt}
+            {dilemma.prompt}
           </p>
           <div className="mirror-options">
             {shuffledOptions.map((opt) => (

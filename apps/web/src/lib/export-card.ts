@@ -1,5 +1,7 @@
 import type { AuditReport } from '@npc-audit/core';
 
+export const PUBLIC_DEMO_URL = 'https://aidi1723.github.io/earth-online-npc-audit/';
+
 /**
  * Generate a punchy, share-ready plain-text summary for WeChat / Moments / Jike.
  */
@@ -23,6 +25,7 @@ export function buildShareableText(report: AuditReport): string {
     lines.push(`· [${ev.signal_id}] ${short}`);
   }
   lines.push(`演化目标 → ${report.next_patch.target_hexagram.name} · ${report.next_patch.target_archetype}`);
+  lines.push(`测测你是 NPC 还是玩家 → ${PUBLIC_DEMO_URL}`);
   return lines.join('\n');
 }
 
@@ -167,11 +170,12 @@ function drawCanvasRadar(
 }
 
 /**
- * Pure HTML5 Canvas generator producing a crisp, dynamic-height shareable diagnostic PNG
- * with native Hexagon Radar chart, Top 3 evidence/capture timeline, and zero text clipping.
+ * Pure HTML5 Canvas generator producing a crisp 2x Retina DPI, dynamic-height shareable
+ * diagnostic PNG data URL with native Hexagon Radar chart & zero text clipping.
  */
-export function downloadShareCardPng(report: AuditReport) {
+export function renderShareCardDataUrl(report: AuditReport): string {
   const width = 900;
+  const dpr = 2;
   const hasExam = Boolean(report.behavioral_exam);
   const topEvidence = report.evidence_ledger.slice(0, 3);
   const sans = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
@@ -208,13 +212,14 @@ export function downloadShareCardPng(report: AuditReport) {
     coolBoxH +
     14 +
     wakeBoxH +
-    102;
+    124;
 
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = totalHeight;
+  canvas.width = width * dpr;
+  canvas.height = totalHeight * dpr;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return '';
+  ctx.scale(dpr, dpr);
 
   // Background
   const bg = ctx.createLinearGradient(0, 0, width, totalHeight);
@@ -456,14 +461,21 @@ export function downloadShareCardPng(report: AuditReport) {
   wakeLines.forEach((l, i) => ctx.fillText(l, 98, cursorY + 28 + i * 26));
   cursorY += wakeBoxH + 34;
 
-  // Footer
-  ctx.fillStyle = 'rgba(245,240,232,0.42)';
+  // Footer with public share link
+  ctx.fillStyle = 'rgba(245,240,232,0.46)';
   ctx.font = `500 15px ${sans}`;
   ctx.textAlign = 'center';
-  ctx.fillText('地球 Online · 本地优先主体性审计系统（v3.0 融合版）', width / 2, cursorY + 12);
+  ctx.fillText('地球 Online · 本地优先主体性体检（v3.0 融合版）', width / 2, cursorY + 10);
+  ctx.fillStyle = 'rgba(217,185,140,0.72)';
+  ctx.font = `500 14px ${mono}`;
+  ctx.fillText(PUBLIC_DEMO_URL, width / 2, cursorY + 34);
 
-  // Download
-  const url = canvas.toDataURL('image/png');
+  return canvas.toDataURL('image/png');
+}
+
+export function downloadShareCardPng(report: AuditReport, existingDataUrl?: string) {
+  const url = existingDataUrl ?? renderShareCardDataUrl(report);
+  if (!url) return;
   const a = document.createElement('a');
   a.href = url;
   a.download = `earth-online-${report.archetype.name}-${report.created_at.slice(0, 10)}.png`;

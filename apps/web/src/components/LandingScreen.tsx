@@ -6,6 +6,7 @@ interface LandingScreenProps {
   onStartExam: () => void;
   onOpenAdvanced?: () => void;
   onLoadHistoryReport: (entry: HistoryEntry) => void;
+  onClearHistory: () => void;
 }
 
 const STAGES = [
@@ -21,7 +22,8 @@ export function LandingScreen({
   history,
   onStartExam,
   onOpenAdvanced,
-  onLoadHistoryReport
+  onLoadHistoryReport,
+  onClearHistory
 }: LandingScreenProps) {
   return (
     <div className="landing-stage">
@@ -55,7 +57,12 @@ export function LandingScreen({
 
       {history.length > 0 && (
         <div className="panel landing-history">
-          <div className="section-label">我的本地历史档案</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <div className="section-label" style={{ marginBottom: 0 }}>我的本地历史档案</div>
+            <button type="button" className="btn btn-sm" onClick={onClearHistory}>
+              清空记录
+            </button>
+          </div>
           <HistoryTrendChart history={history} />
           <div className="history-strip">
             {history.slice(0, 6).map((h) => (

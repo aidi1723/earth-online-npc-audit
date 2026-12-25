@@ -71,14 +71,16 @@ export class OpenAICompatibleClient implements StructuredLlmClient {
     this.fetcher = config.fetcher ?? fetch;
   }
 
-  private async requestChat(messages: ChatMessage[]): Promise<string> {
+  private async requestChat(messages: ChatMessage[], useJsonFormat = true): Promise<string> {
     const endpoint = normalizeEndpoint(this.baseUrl);
-    const body = {
+    const body: Record<string, unknown> = {
       model: this.model,
       messages,
-      temperature: this.temperature,
-      response_format: { type: 'json_object' }
+      temperature: this.temperature
     };
+    if (useJsonFormat) {
+      body.response_format = { type: 'json_object' };
+    }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
@@ -112,6 +114,11 @@ export class OpenAICompatibleClient implements StructuredLlmClient {
       }
 
       if (!res.ok) {
+        // Fallback automatically for reasoning / OpenAI-compatible models that reject response_format
+        if (res.status === 400 && useJsonFormat) {
+          clearTimeout(timer);
+          return this.requestChat(messages, false);
+        }
         const errText = await res.text().catch(() => '');
         throw new Error(
           `LLM 请求失败（HTTP ${res.status}）: ${errText.slice(0, 240)}`

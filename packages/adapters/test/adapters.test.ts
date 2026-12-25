@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoParseInput,
+  fetchGithubSignals,
   parseAiChatExport,
+  parseGithubTarget,
   parseMarkdownLog,
   parseRssXml,
   parseSocialFeed
@@ -119,5 +121,72 @@ describe('adapters', () => {
     });
     expect(parsed.detectedAdapter).toBe('markdown_log');
     expect(parsed.stream.signals).toHaveLength(1);
+  });
+
+  it('parses GitHub targets and fetches user repos/events with mock fetcher', async () => {
+    expect(parseGithubTarget('aidi1723')).toEqual({ kind: 'user', owner: 'aidi1723' });
+    expect(parseGithubTarget('https://github.com/aidi1723/earth-online-npc-audit/')).toEqual({
+      kind: 'repo',
+      owner: 'aidi1723',
+      repo: 'earth-online-npc-audit'
+    });
+    expect(parseGithubTarget('github:@aidi1723')).toEqual({ kind: 'user', owner: 'aidi1723' });
+    expect(parseGithubTarget('not a valid user!')).toBeNull();
+
+    const mockFetcher: typeof fetch = async (url) => {
+      const u = String(url);
+      if (u.includes('/repos?')) {
+        return new Response(
+          JSON.stringify([
+            {
+              name: 'earth-online',
+              description: '主线独立项目',
+              fork: false,
+              language: 'TypeScript',
+              stargazers_count: 12,
+              pushed_at: '2026-12-24T03:00:00Z'
+            },
+            {
+              name: 'awesome-list',
+              description: '收藏转发',
+              fork: true,
+              pushed_at: '2026-12-20T03:00:00Z'
+            }
+          ]),
+          { status: 200 }
+        );
+      }
+      if (u.includes('/events/public')) {
+        return new Response(
+          JSON.stringify([
+            {
+              type: 'PushEvent',
+              created_at: '2026-12-24T04:00:00Z',
+              repo: { name: 'aidi1723/earth-online' },
+              payload: {
+                commits: [
+                  { message: 'Merge pull request #1 from main' },
+                  { message: 'feat: add deterministic WCST rule switching calibration' }
+                ]
+              }
+            }
+          ]),
+          { status: 200 }
+        );
+      }
+      return new Response('not found', { status: 404 });
+    };
+
+    const res = await fetchGithubSignals('https://github.com/aidi1723', { fetcher: mockFetcher });
+    expect(res.signals).toHaveLength(3);
+    expect(res.signals[0]!.source_type).toBe('github');
+    expect(res.signals[0]!.is_original).toBe(true);
+    expect(res.signals[1]!.is_original).toBe(false);
+    expect(res.stats.repostCount).toBe(1);
+    expect(res.stats.filteredNoiseCount).toBe(1);
+
+    await expect(
+      fetchGithubSignals('ghost-user', { fetcher: async () => new Response('', { status: 404 }) })
+    ).rejects.toThrow('未找到公开 GitHub');
   });
 });

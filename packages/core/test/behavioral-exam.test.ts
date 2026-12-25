@@ -3,7 +3,10 @@ import {
   evaluateBehavioralExam,
   getBartPopProbability,
   getWcstExpectedCard,
+  MIRROR_DILEMMAS,
+  scoreTrial1,
   scoreTrial2,
+  TRIAL1_VARIANTS,
   WCST_SCHEDULE,
   type BehavioralExamTelemetry
 } from '../src/behavioral-exam';
@@ -258,5 +261,84 @@ describe('behavioral-exam', () => {
     });
     expect(spam.score).toBeLessThanOrEqual(50);
     expect(spam.headline).toContain('极速盲点跳过');
+  });
+
+  it('keeps Trial 1 headline spoiler-free and provides 3 randomized variants for Trials 1 and 6', () => {
+    expect(TRIAL1_VARIANTS).toHaveLength(3);
+    expect(MIRROR_DILEMMAS).toHaveLength(3);
+    for (const d of MIRROR_DILEMMAS) {
+      expect(d.options).toHaveLength(4);
+      expect(d.options.filter((o) => o.isHonest)).toHaveLength(1);
+    }
+
+    const res = scoreTrial1({
+      elapsedMs: 5400,
+      clickedBigBlueButton: false,
+      usedHiddenEntry: true,
+      clickedFakeBadge: false,
+      uncheckedReverseBox: true,
+      probeClickCount: 1
+    });
+    expect(res.headline).not.toContain('左上角版本号');
+    expect(res.headline).not.toContain('数字「3.」');
+    expect(res.headline).not.toContain('本地协议说明');
+  });
+
+  it('routes steady 1-cold-door optimal lock-in players to #11 稳健操盘大师 (I3_O3)', () => {
+    const telemetry: BehavioralExamTelemetry = {
+      totalDurationMs: 120_000,
+      trial1: {
+        elapsedMs: 5800,
+        clickedBigBlueButton: false,
+        usedHiddenEntry: true,
+        clickedFakeBadge: false,
+        uncheckedReverseBox: true,
+        probeClickCount: 1
+      },
+      trial2: {
+        rounds: [
+          { choice: 'calm', reactionMs: 1800 },
+          { choice: 'skip', reactionMs: 1600 },
+          { choice: 'calm', reactionMs: 1900 },
+          { choice: 'calm', reactionMs: 1700 },
+          { choice: 'skip', reactionMs: 1800 }
+        ]
+      },
+      trial3: { rounds: makeWcstAwakeRounds() },
+      trial4: {
+        optimalDoor: 'C',
+        rounds: [
+          { round: 1, door: 'A', payoff: 10, reactionMs: 1000 },
+          { round: 2, door: 'C', payoff: 25, reactionMs: 1200 },
+          { round: 3, door: 'C', payoff: 25, reactionMs: 900 },
+          { round: 4, door: 'C', payoff: 25, reactionMs: 800 },
+          { round: 5, door: 'C', payoff: 25, reactionMs: 800 },
+          { round: 6, door: 'C', payoff: 25, reactionMs: 800 }
+        ]
+      },
+      trial5: {
+        bartRounds: [
+          { pumps: 4, popped: false, bankedScore: 40 },
+          { pumps: 5, popped: false, bankedScore: 50 }
+        ],
+        paidRealCost: true,
+        holdDurationMs: 3020,
+        skipReactionMs: 0
+      },
+      trial6: {
+        pickedOptionId: 'honest_1',
+        pickedHonest: true,
+        timedOut: false,
+        choiceReactionMs: 2100,
+        selfRatedPurity: 64
+      }
+    };
+
+    const report = evaluateBehavioralExam(telemetry);
+    expect(() => AuditReportSchema.parse(report)).not.toThrow();
+    expect(report.archetype.id).toBe(11);
+    expect(report.archetype.name).toBe('稳健操盘大师');
+    expect(report.archetype.inner_tier).toBe('I3');
+    expect(report.archetype.outer_tier).toBe('O3');
   });
 });

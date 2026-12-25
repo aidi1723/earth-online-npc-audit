@@ -7,6 +7,7 @@ import {
 } from '@npc-audit/core';
 import {
   autoParseInput,
+  fetchGithubSignals,
   fetchRssBlog,
   mergeSignals
 } from '@npc-audit/adapters';
@@ -29,6 +30,7 @@ interface ImportScreenProps {
   onOpenSettings: () => void;
   history: HistoryEntry[];
   onLoadHistoryReport: (entry: HistoryEntry) => void;
+  onClearHistory: () => void;
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -36,7 +38,8 @@ const SOURCE_LABELS: Record<string, string> = {
   work_log: '工作周报',
   blog_rss: '博客 RSS',
   social_feed: '社交动态',
-  diary: '个人日记'
+  diary: '个人日记',
+  github: 'GitHub 开源轨迹'
 };
 
 export function ImportScreen({
@@ -53,10 +56,13 @@ export function ImportScreen({
   settings,
   onOpenSettings,
   history,
-  onLoadHistoryReport
+  onLoadHistoryReport,
+  onClearHistory
 }: ImportScreenProps) {
-  const [tab, setTab] = useState<'file' | 'paste' | 'rss'>('file');
+  const [tab, setTab] = useState<'file' | 'paste' | 'github' | 'rss'>('github');
   const [pasteText, setPasteText] = useState('');
+  const [githubInput, setGithubInput] = useState('');
+  const [githubLoading, setGithubLoading] = useState(false);
   const [rssUrl, setRssUrl] = useState('');
   const [rssLoading, setRssLoading] = useState(false);
   const [error, setError] = useState('');
@@ -138,6 +144,31 @@ export function ImportScreen({
     onStreamChange(parsed.stream, `粘贴文本（自动识别：${parsed.detectedAdapter}）`);
   };
 
+  const handleFetchGithub = async () => {
+    setError('');
+    setWarnings([]);
+    setActiveSampleId(null);
+    if (!githubInput.trim()) {
+      setError('请输入 GitHub 用户名或公开仓库链接（示例：aidi1723 或 https://github.com/owner/repo）。');
+      return;
+    }
+    setGithubLoading(true);
+    try {
+      const res = await fetchGithubSignals(githubInput.trim());
+      if (res.signals.length === 0) {
+        setError('未在该 GitHub 主页/仓库中找到公开记录。');
+        return;
+      }
+      const merged = mergeSignals([res.signals]);
+      setWarnings(res.warnings);
+      onStreamChange(merged, `GitHub: ${githubInput.trim()}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'GitHub 数据拉取失败');
+    } finally {
+      setGithubLoading(false);
+    }
+  };
+
   const handleFetchRss = async () => {
     setError('');
     setWarnings([]);
@@ -148,7 +179,10 @@ export function ImportScreen({
     }
     setRssLoading(true);
     try {
-      const res = await fetchRssBlog(rssUrl.trim(), { proxyUrl: '/api/proxy/rss' });
+      const res = await fetchRssBlog(
+        rssUrl.trim(),
+        import.meta.env.DEV ? { proxyUrl: '/api/proxy/rss' } : {}
+      );
       if (res.signals.length === 0) {
         setError('未能从该 RSS 地址提取到原创文章。');
         return;
@@ -157,7 +191,12 @@ export function ImportScreen({
       setWarnings(res.warnings);
       onStreamChange(merged, rssUrl.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'RSS 抓取失败');
+      const baseMsg = err instanceof Error ? err.message : 'RSS 抓取失败';
+      setError(
+        import.meta.env.DEV
+          ? baseMsg
+          : `${baseMsg}（纯静态部署下部分博客不允许跨域直抓，可将文章全文复制到「直接粘贴」标签页。）`
+      );
     } finally {
       setRssLoading(false);
     }
@@ -263,6 +302,9 @@ export function ImportScreen({
 
         <div className="section-label">或者导入你的真实记录（数据默认不出本地）</div>
         <div className="tabs">
+          <button className={`tab-btn ${tab === 'github' ? 'active' : ''}`} onClick={() => setTab('github')}>
+            GitHub 主页
+          </button>
           <button className={`tab-btn ${tab === 'file' ? 'active' : ''}`} onClick={() => setTab('file')}>
             拖入文件
           </button>
@@ -273,6 +315,26 @@ export function ImportScreen({
             博客 RSS
           </button>
         </div>
+
+        {tab === 'github' && (
+          <div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 240 }}
+                value={githubInput}
+                onChange={(e) => setGithubInput(e.target.value)}
+                placeholder="输入 GitHub 用户名或链接，如 aidi1723 或 https://github.com/owner/repo"
+              />
+              <button className="btn" onClick={() => void handleFetchGithub()} disabled={githubLoading}>
+                {githubLoading ? '拉取中…' : '拉取并分析'}
+              </button>
+            </div>
+            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+              直接调用 GitHub 公开 API（免 Key、支持浏览器跨域），自动区分原创仓库、Fork、提交与发布记录。
+            </div>
+          </div>
+        )}
 
         {tab === 'file' && (
           <div
@@ -449,7 +511,12 @@ export function ImportScreen({
 
       {history.length > 0 && (
         <div className="panel">
-          <div className="section-label">本地历史记录（跨周期对比）</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <div className="section-label" style={{ marginBottom: 0 }}>本地历史记录（跨周期对比）</div>
+            <button type="button" className="btn btn-sm" onClick={onClearHistory}>
+              清空记录
+            </button>
+          </div>
           <HistoryTrendChart history={history} />
           <div className="history-strip">
             {history.slice(0, 8).map((h) => (

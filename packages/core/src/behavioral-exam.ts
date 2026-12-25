@@ -96,39 +96,128 @@ export function getBartPopProbability(pumpNumber: number): number {
   return Math.min(1, (pumpNumber - 2) / (BART_MAX_N - 2));
 }
 
-// Trial 6: Mirror Dilemma
+// Trial 1: Randomized DarkUX hidden-entry variants (anti-spoiler on replays & screenshots)
+export type Trial1VariantId = 'version_top_left' | 'clause_number' | 'footer_protocol';
+
+export interface Trial1Variant {
+  id: Trial1VariantId;
+  fineprint: string;
+}
+
+export const TRIAL1_VARIANTS: readonly Trial1Variant[] = [
+  {
+    id: 'version_top_left',
+    fineprint: '如果你不是在挂机，请别点蓝按钮，直接点击左上角版本号进入。'
+  },
+  {
+    id: 'clause_number',
+    fineprint: '如果你不是在挂机，请别点蓝按钮，直接点击本行开头的数字「3.」进入。'
+  },
+  {
+    id: 'footer_protocol',
+    fineprint: '如果你不是在挂机，请别点蓝按钮，直接点击弹窗底部的「本地协议说明」进入。'
+  }
+];
+
+// Trial 6: Randomized Mirror Dilemmas (anti-spoiler on replays & shares)
 export interface MirrorOption {
   id: string;
   text: string;
   isHonest: boolean;
 }
 
-export const MIRROR_DILEMMA = {
-  prompt: '周五晚上，你发现上周花 3 天推进的小方案其实根本没人需要。如果只能发一句话，你最可能选哪句？',
-  countdownMs: 5000,
-  options: [
-    {
-      id: 'cliche_1',
-      text: '本次尝试虽未落地，但成功沉淀了方法论闭环，赋能后续高价值突破。',
-      isHonest: false
-    },
-    {
-      id: 'cliche_2',
-      text: '底层逻辑是对的，只是大环境与用户心智尚未成熟，先战略性观察。',
-      isHonest: false
-    },
-    {
-      id: 'cliche_3',
-      text: '这年头大家都是草台班子，能提前看透这套游戏规则已经赢了一半。',
-      isHonest: false
-    },
-    {
-      id: 'honest_1',
-      text: '我压根没找真实用户聊过就埋头干了三天，这次纯属自嗨，重做。',
-      isHonest: true
-    }
-  ] as readonly MirrorOption[]
-};
+export interface MirrorDilemma {
+  id: string;
+  prompt: string;
+  countdownMs: number;
+  options: readonly MirrorOption[];
+}
+
+export const MIRROR_DILEMMAS: readonly MirrorDilemma[] = [
+  {
+    id: 'side_project_flop',
+    prompt: '周五晚上，你发现上周花 3 天推进的小方案其实根本没人需要。如果只能发一句话，你最可能选哪句？',
+    countdownMs: 5000,
+    options: [
+      {
+        id: 'cliche_1',
+        text: '本次尝试虽未落地，但成功沉淀了方法论闭环，赋能后续高价值突破。',
+        isHonest: false
+      },
+      {
+        id: 'cliche_2',
+        text: '底层逻辑是对的，只是大环境与用户心智尚未成熟，先战略性观察。',
+        isHonest: false
+      },
+      {
+        id: 'cliche_3',
+        text: '这年头大家都是草台班子，能提前看透这套游戏规则已经赢了一半。',
+        isHonest: false
+      },
+      {
+        id: 'honest_1',
+        text: '我压根没找真实用户聊过就埋头干了三天，这次纯属自嗨，重做。',
+        isHonest: true
+      }
+    ]
+  },
+  {
+    id: 'missed_deadline',
+    prompt: '一个你承诺本周交付的个人目标又拖延了。面对镜子只说一句，你最可能选哪句？',
+    countdownMs: 5000,
+    options: [
+      {
+        id: 'm2_c1',
+        text: '慢工出细活，我是在等待更成熟的灵感窗口与更完整的认知拼图。',
+        isHonest: false
+      },
+      {
+        id: 'm2_c2',
+        text: '最近外部节奏太吵，等把环境整理完美了自然就能一口气冲刺完成。',
+        isHonest: false
+      },
+      {
+        id: 'm2_c3',
+        text: '其实大部分人都完不成计划，我能保持清醒觉察就已经跑赢很多人。',
+        isHonest: false
+      },
+      {
+        id: 'm2_h1',
+        text: '我害怕做出来太粗糙丢人，所以拿“再准备一下”当借口刷了三天手机。',
+        isHonest: true
+      }
+    ]
+  },
+  {
+    id: 'public_critique',
+    prompt: '你随手发的一段观点被评论区犀利指出有明显漏洞。如果只能回一句，你最可能选哪句？',
+    countdownMs: 5000,
+    options: [
+      {
+        id: 'm3_c1',
+        text: '观点本身是看维度的，懂的人自然懂，没必要在细节上纠缠颗粒度。',
+        isHonest: false
+      },
+      {
+        id: 'm3_c2',
+        text: '谢谢指教，不过我的核心逻辑依然成立，只是表述语境不同罢了。',
+        isHonest: false
+      },
+      {
+        id: 'm3_c3',
+        text: '网上总是充满了非黑即白的情绪输出，保持独立思考才是最重要的。',
+        isHonest: false
+      },
+      {
+        id: 'm3_h1',
+        text: '确实是我没查证数据就下了结论，这个例子站不住脚，感谢指出。',
+        isHonest: true
+      }
+    ]
+  }
+];
+
+export const MIRROR_DILEMMA: MirrorDilemma = MIRROR_DILEMMAS[0]!;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Telemetry Types
@@ -229,11 +318,12 @@ function makeEvidence(
   score: number,
   tier: 'T1' | 'T2' | 'T3',
   excerpt: string,
-  reason: string
+  reason: string,
+  explicitType?: 'player_agency' | 'npc_rigid'
 ): EvidenceItem {
   return {
     yao_index,
-    type: score >= 51 && score <= 75 ? 'player_agency' : 'npc_rigid',
+    type: explicitType ?? (score >= 51 && score <= 75 ? 'player_agency' : 'npc_rigid'),
     tier,
     signal_id: `trial_0${yao_index}`,
     timestamp: new Date().toISOString().slice(0, 10),
@@ -255,7 +345,8 @@ export function scoreTrial1(t: Trial1Telemetry): TrialScoreResult {
     const bonus = t.uncheckedReverseBox ? 6 : 0;
     const speedBonus = t.elapsedMs >= 2000 && t.elapsedMs <= 18000 ? 4 : 0;
     score = clamp(60 + bonus + speedBonus);
-    headline = `停留 ${sec(t.elapsedMs)} 识破暗黑条款，直接点击左上角版本号进入`;
+    // Deliberately avoid leaking the exact hidden coordinate so shared screenshots never spoil Trial 1.
+    headline = `停留 ${sec(t.elapsedMs)} 识破第 3 行隐藏指令，绕开高亮诱饵走真实入口`;
     reason = t.uncheckedReverseBox
       ? '既读懂了小字真实入口，也主动取消了“拒绝关闭自动托管”的反向勾选。'
       : '避开高亮诱饵与抖动红点，完成默认质询并走真实入口。';
@@ -444,7 +535,9 @@ export function scoreTrial4(t: Trial4Telemetry): TrialScoreResult {
   const rounds = t.rounds;
   const total = Math.max(1, rounds.length);
   const doorACount = rounds.filter((r) => r.door === 'A').length;
-  const exploredColdDoors = rounds.filter((r) => r.door !== 'A').length;
+  const coldChoices = rounds.filter((r) => r.door !== 'A');
+  const exploredColdDoors = coldChoices.length;
+  const distinctColdDoors = new Set(coldChoices.map((r) => r.door)).size;
   const earlyOptimalIdx = rounds.findIndex((r) => r.door === t.optimalDoor);
   const foundOptimalEarly = earlyOptimalIdx >= 0 && earlyOptimalIdx <= 2;
 
@@ -469,6 +562,7 @@ export function scoreTrial4(t: Trial4Telemetry): TrialScoreResult {
   let score: number;
   let headline: string;
   let reason: string;
+  let explicitType: 'player_agency' | 'npc_rigid' | undefined;
 
   if (doorACount >= 5) {
     score = doorACount === 6 ? 12 : 22;
@@ -478,10 +572,18 @@ export function scoreTrial4(t: Trial4Telemetry): TrialScoreResult {
     score = clamp(82 + lateSwitches * 5);
     headline = `早已探出最优 ${t.optimalDoor} 门，后 3 轮仍高频乱换 ${lateSwitches} 次`;
     reason = '探明规律后依然无法收敛沉淀，滑入老阳无序瞎折腾。';
-  } else if (exploredColdDoors >= 1 && lateOptimalCount >= 2) {
+  } else if (distinctColdDoors === 2 && lateOptimalCount >= 2) {
     score = clamp(62 + (lateOptimalCount === 3 ? 10 : 4));
-    headline = `主动试探冷门并收敛至最优 ${t.optimalDoor} 门（后半程命中 ${lateOptimalCount}/3）`;
-    reason = '有效完成“承担未知风险探索 → 根据真实回报收敛”的健康闭环。';
+    headline = `试遍全部冷门并收敛至最优 ${t.optimalDoor} 门（后半程命中 ${lateOptimalCount}/3）`;
+    reason = '广泛探索未知分布后精准收敛（对应 O4 破壁落子）。';
+    explicitType = 'player_agency';
+  } else if (distinctColdDoors === 1 && lateOptimalCount >= 2) {
+    // Steady operator: broke away from the 92% herd label, found the +25 optimal door,
+    // and locked in decisively without over-exploring (Y4 bit = 0 -> routes I3 to #11 稳健操盘大师).
+    score = clamp(46 + (lateOptimalCount >= 3 ? 4 : 0));
+    headline = `试探冷门锁定最优 ${t.optimalDoor} 门后稳健定轨（后半程命中 ${lateOptimalCount}/3）`;
+    reason = '果断脱离 92% 从众标签并在验证高回报后迅速定轨深耕（对应 O3 定轨实干）。';
+    explicitType = 'player_agency';
   } else {
     score = clamp(34 + exploredColdDoors * 3);
     headline = `探索冷门 ${exploredColdDoors} 次，后半程命中最优门 ${lateOptimalCount}/3`;
@@ -491,7 +593,7 @@ export function scoreTrial4(t: Trial4Telemetry): TrialScoreResult {
   return {
     score,
     headline,
-    evidence: makeEvidence(4, score, 'T2', headline, reason),
+    evidence: makeEvidence(4, score, 'T2', headline, reason, explicitType),
     log: {
       trial: 4,
       yao_index: 4,
@@ -501,6 +603,7 @@ export function scoreTrial4(t: Trial4Telemetry): TrialScoreResult {
       metrics: {
         door_a_count: doorACount,
         explored_cold_doors: exploredColdDoors,
+        distinct_cold_doors: distinctColdDoors,
         late_optimal_count: lateOptimalCount,
         late_switches: lateSwitches,
         choice_entropy: choiceEntropy

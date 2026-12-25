@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { KEGAN_TIER_MAP, YAO_META, type AuditReport } from '@npc-audit/core';
-import { buildShareableText, downloadShareCardPng } from '../lib/export-card';
+import { buildShareableText, renderShareCardDataUrl } from '../lib/export-card';
 import type { HistoryEntry } from '../lib/storage';
 import { HexagramVisual } from './HexagramVisual';
 import { HistoryTrendChart } from './HistoryTrendChart';
+import { ShareCardModal } from './ShareCardModal';
 import { YaoRadarChart } from './YaoRadarChart';
 
 interface ReportScreenProps {
@@ -35,6 +36,7 @@ export function ReportScreen({
 }: ReportScreenProps) {
   const [expertOpen, setExpertOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareImageUrl, setShareImageUrl] = useState<string | null>(null);
   const [sideFilter, setSideFilter] = useState<'all' | 'npc_rigid' | 'player_agency'>('all');
   const [tierFilter, setTierFilter] = useState<'all' | 'T1' | 'T2' | 'T3'>('all');
 
@@ -284,7 +286,14 @@ export function ReportScreen({
             </strong>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button className="btn btn-primary" style={{ padding: '9px 18px' }} onClick={() => downloadShareCardPng(report)}>
+            <button
+              className="btn btn-primary"
+              style={{ padding: '9px 18px' }}
+              onClick={() => {
+                const url = renderShareCardDataUrl(report);
+                if (url) setShareImageUrl(url);
+              }}
+            >
               生成分享长图 (PNG)
             </button>
             <button className="btn" onClick={() => void handleCopyText()}>
@@ -522,6 +531,14 @@ export function ReportScreen({
           </div>
         )}
       </div>
+
+      {shareImageUrl && (
+        <ShareCardModal
+          report={report}
+          imageDataUrl={shareImageUrl}
+          onClose={() => setShareImageUrl(null)}
+        />
+      )}
     </div>
   );
 }

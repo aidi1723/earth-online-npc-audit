@@ -112,14 +112,20 @@ export function SettingsModal({ settings, onSave, onClose }: SettingsModalProps)
               />
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
-              <input
-                type="checkbox"
-                checked={draft.useProxy}
-                onChange={(e) => setDraft({ ...draft, useProxy: e.target.checked })}
-              />
-              通过本地无状态开发代理转发（解决浏览器 CORS 限制，零日志零留存）
-            </label>
+            {import.meta.env.DEV ? (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
+                <input
+                  type="checkbox"
+                  checked={draft.useProxy}
+                  onChange={(e) => setDraft({ ...draft, useProxy: e.target.checked })}
+                />
+                通过本地无状态开发代理转发（解决浏览器 CORS 限制，零日志零留存）
+              </label>
+            ) : (
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 16px' }}>
+                当前为纯静态部署模式，请求将由浏览器直接发往你配置的接口（请确保目标接口支持 CORS，如 OpenAI / DeepSeek / OpenRouter）。
+              </p>
+            )}
           </>
         )}
 

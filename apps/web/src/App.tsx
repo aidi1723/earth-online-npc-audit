@@ -6,6 +6,7 @@ import { LandingScreen } from './components/LandingScreen';
 import { ReportScreen } from './components/ReportScreen';
 import { isSoundMuted, setSoundMuted } from './lib/sound';
 import {
+  clearHistory,
   loadHistory,
   loadSettings,
   saveReportToHistory,
@@ -48,6 +49,11 @@ export default function App() {
     const next = !muted;
     setMuted(next);
     setSoundMuted(next);
+  };
+
+  const handleClearHistory = () => {
+    clearHistory();
+    setHistory([]);
   };
 
   const handleSaveSettings = (next: LlmSettings) => {
@@ -167,6 +173,7 @@ export default function App() {
               setReport(entry.report);
               setScreen('report');
             }}
+            onClearHistory={handleClearHistory}
           />
         )}
 
@@ -203,6 +210,7 @@ export default function App() {
                 setReport(entry.report);
                 setScreen('report');
               }}
+              onClearHistory={handleClearHistory}
             />
           </Suspense>
         )}
