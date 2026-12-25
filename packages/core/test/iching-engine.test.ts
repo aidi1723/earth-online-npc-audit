@@ -133,7 +133,7 @@ describe('iching-engine', () => {
     const pureNpc = computePlayerIndexFromScores([12, 18, 20, 15, 10, 32]);
     const npcSplit = getNpcPlayerSplit(pureNpc);
     expect(npcSplit.npcPercent).toBeGreaterThanOrEqual(75);
-    expect(npcSplit.verdictLabel).toBe('重度 NPC');
+    expect(npcSplit.verdictLabel).toBe('新手村感叹号');
 
     // Burnout / overload report stays lower than healthy balanced player
     const burnoutPlayer = computePlayerIndexFromScores([92, 92, 90, 95, 92, 88]);

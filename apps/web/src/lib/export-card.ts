@@ -26,7 +26,7 @@ export function buildShareableText(report: AuditReport): string {
   const split = getNpcPlayerSplit(report.verdict.player_index);
   const lines: string[] = [];
   lines.push(
-    `【地球 Online · 身份测试】NPC 属性 ${split.npcPercent}% ｜ 玩家属性 ${split.playerPercent}%（${split.verdictLabel}）`
+    `【地球 Online · 身份鉴定】剧情 NPC（发任务中）${split.npcPercent}% ｜ 自由玩家 ${split.playerPercent}%（${split.verdictLabel}）`
   );
   lines.push(`身份画像：${report.archetype.name}（${report.archetype.camp}）`);
   if (report.behavioral_exam) {
@@ -41,7 +41,7 @@ export function buildShareableText(report: AuditReport): string {
     lines.push(`· [${DIMENSION_SHORT_NAMES[ev.yao_index]}] ${short}`);
   }
   lines.push(`下一阶段进化方向 → ${report.next_patch.target_archetype}`);
-  lines.push(`测测你的 NPC 浓度 → ${PUBLIC_DEMO_URL}`);
+  lines.push(`测测你是剧情 NPC 还是自由玩家 → ${PUBLIC_DEMO_URL}`);
   return lines.join('\n');
 }
 
@@ -316,17 +316,17 @@ export function renderShareCardDataUrl(report: AuditReport): string {
   ctx.stroke();
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(245, 240, 232, 0.72)';
-  ctx.font = `700 17px ${sans}`;
-  ctx.fillText('NPC 属性', emblemX + emblemW / 2, emblemY + 42);
+  ctx.fillStyle = 'rgba(245, 240, 232, 0.78)';
+  ctx.font = `700 15px ${sans}`;
+  ctx.fillText('剧情 NPC（发任务中）', emblemX + emblemW / 2, emblemY + 42);
 
   ctx.fillStyle = '#ff7b5f';
-  ctx.font = `800 66px ${mono}`;
+  ctx.font = `800 64px ${mono}`;
   ctx.fillText(`${split.npcPercent}%`, emblemX + emblemW / 2, emblemY + 122);
 
   ctx.fillStyle = '#44c28f';
-  ctx.font = `700 19px ${sans}`;
-  ctx.fillText(`玩家属性 ${split.playerPercent}%`, emblemX + emblemW / 2, emblemY + 168);
+  ctx.font = `700 18px ${sans}`;
+  ctx.fillText(`自由玩家 ${split.playerPercent}%`, emblemX + emblemW / 2, emblemY + 168);
   ctx.textAlign = 'left';
 
   // Two-Sided Tug-of-War Bar + Optional Contrast Box
@@ -338,12 +338,12 @@ export function renderShareCardDataUrl(report: AuditReport): string {
 
   ctx.fillStyle = '#ff8b72';
   ctx.font = `800 20px ${sans}`;
-  ctx.fillText(`NPC ${split.npcPercent}%`, 102, cursorY + 38);
+  ctx.fillText(`剧情 NPC ${split.npcPercent}%`, 102, cursorY + 38);
 
   ctx.fillStyle = '#6fe0b2';
   ctx.font = `800 20px ${sans}`;
   ctx.textAlign = 'right';
-  ctx.fillText(`玩家 ${split.playerPercent}%`, width - 102, cursorY + 38);
+  ctx.fillText(`自由玩家 ${split.playerPercent}%`, width - 102, cursorY + 38);
   ctx.textAlign = 'left';
 
   const barLeft = 102;
@@ -443,7 +443,7 @@ export function renderShareCardDataUrl(report: AuditReport): string {
     for (const block of evBlocks) {
       const ev = block.ev;
       const sideColor = ev.type === 'player_agency' ? '#44c28f' : '#e85d3f';
-      const sideLabel = ev.type === 'player_agency' ? '玩家特征' : 'NPC 抓包';
+      const sideLabel = ev.type === 'player_agency' ? '玩家操作' : '剧情惯性';
       ctx.fillStyle = sideColor;
       ctx.font = `700 15px ${sans}`;
       ctx.fillText(`[${sideLabel} · ${DIMENSION_SHORT_NAMES[ev.yao_index]}] ${ev.timestamp}`, 102, evY + 14);

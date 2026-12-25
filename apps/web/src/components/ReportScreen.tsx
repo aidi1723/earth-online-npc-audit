@@ -172,16 +172,16 @@ export function ReportScreen({
             <span
               className={`pill ${prevNpcDelta < 0 ? 'pill-player' : prevNpcDelta > 0 ? 'pill-npc' : ''}`}
             >
-              较上次 NPC {prevNpcDelta < 0 ? `${prevNpcDelta}%（觉醒中）` : prevNpcDelta > 0 ? `+${prevNpcDelta}%（惯性加深）` : '持平'}
+              较上次剧情占比 {prevNpcDelta < 0 ? `${prevNpcDelta}%（觉醒中）` : prevNpcDelta > 0 ? `+${prevNpcDelta}%（惯性加深）` : '持平'}
             </span>
           )}
         </div>
 
-        {/* Direct 1-Second NPC% vs Player% Tug-of-War Block */}
+        {/* Direct 1-Second Story NPC vs Free Player Tug-of-War Block */}
         <div className="npc-split-hero">
           <div className="npc-split-numbers">
             <div className="npc-split-side left">
-              <div className="npc-split-caption">你的 NPC 属性</div>
+              <div className="npc-split-caption">剧情 NPC（发任务中）</div>
               <div className="npc-split-value npc">
                 {split.npcPercent}
                 <span className="npc-split-unit">%</span>
@@ -191,7 +191,7 @@ export function ReportScreen({
             <div className="npc-split-vs">VS</div>
 
             <div className="npc-split-side right">
-              <div className="npc-split-caption">你的玩家属性</div>
+              <div className="npc-split-caption">自由玩家</div>
               <div className="npc-split-value player">
                 {split.playerPercent}
                 <span className="npc-split-unit">%</span>
@@ -199,7 +199,7 @@ export function ReportScreen({
             </div>
           </div>
 
-          <div className="npc-split-bar" aria-label={`NPC ${split.npcPercent}%，玩家 ${split.playerPercent}%`}>
+          <div className="npc-split-bar" aria-label={`剧情 NPC ${split.npcPercent}%，自由玩家 ${split.playerPercent}%`}>
             <div
               className="npc-split-fill npc"
               style={{ width: `${split.npcPercent}%` }}
@@ -265,7 +265,7 @@ export function ReportScreen({
                 <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
                   另一份记录：
                   <strong style={{ color: 'var(--text)' }}>
-                    NPC {100 - counterpartEntry.player_index}% · 玩家 {counterpartEntry.player_index}%（{counterpartEntry.archetype_name}）
+                    剧情 NPC {100 - counterpartEntry.player_index}% · 自由玩家 {counterpartEntry.player_index}%（{counterpartEntry.archetype_name}）
                   </strong>
                   {' · '}
                   {Math.abs(report.verdict.player_index - counterpartEntry.player_index) >= 15
@@ -310,7 +310,7 @@ export function ReportScreen({
               >
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                   <span className={`pill ${ev.type === 'player_agency' ? 'pill-player' : 'pill-npc'}`}>
-                    {ev.type === 'player_agency' ? '玩家特征' : 'NPC 抓包'}
+                    {ev.type === 'player_agency' ? '自由玩家' : '剧情惯性'}
                   </span>
                   <span className="pill">{DIMENSION_SHORT_NAMES[ev.yao_index]}</span>
                   <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
@@ -399,7 +399,7 @@ export function ReportScreen({
               {pkCopied ? '✓ 已复制 PK 挑战链接' : '复制 PK 挑战链接'}
             </button>
             <span style={{ width: '100%', fontSize: 12, color: 'var(--text-muted)' }}>
-              零后端机制：你的 NPC 占比、六维得分与昵称会被编码进 URL #vs= 哈希中，不经过任何服务器。好友点开完成测试即可看到双人雷达 PK 对照卡。
+              零后端机制：你的剧情 NPC / 自由玩家占比、六维得分与昵称会被编码进 URL #vs= 哈希中，不经过任何服务器。好友点开完成测试即可看到双人雷达 PK 对照卡。
             </span>
           </div>
         )}
@@ -578,7 +578,7 @@ export function ReportScreen({
                       style={sideFilter === s ? { borderColor: 'var(--gold)', color: 'var(--gold)' } : undefined}
                       onClick={() => setSideFilter(s)}
                     >
-                      {s === 'all' ? '全部' : s === 'npc_rigid' ? 'NPC 抓包' : '玩家特征'}
+                      {s === 'all' ? '全部' : s === 'npc_rigid' ? '剧情惯性' : '自由玩家'}
                     </button>
                   ))}
                   {(['all', 'T1', 'T2', 'T3'] as const).map((t) => (
@@ -605,7 +605,7 @@ export function ReportScreen({
                     >
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                         <span className={`pill ${ev.type === 'player_agency' ? 'pill-player' : 'pill-npc'}`}>
-                          {ev.type === 'player_agency' ? '玩家特征' : 'NPC 抓包'}
+                          {ev.type === 'player_agency' ? '自由玩家' : '剧情惯性'}
                         </span>
                         <span className="pill">{ev.tier}</span>
                         <span className="pill">{DIMENSION_SHORT_NAMES[ev.yao_index]}</span>

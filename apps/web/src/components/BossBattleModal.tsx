@@ -121,9 +121,9 @@ export function BossBattleModal({ report, onClose }: BossBattleModalProps) {
               {state.status === 'playing' ? '当前实时状态' : '终局状态'}
             </div>
             <div className="boss-live-pct">
-              <span style={{ color: 'var(--vermilion)' }}>{liveSplit.npcPercent}% NPC</span>
+              <span style={{ color: 'var(--vermilion)' }}>{liveSplit.npcPercent}% 剧情 NPC</span>
               <span style={{ color: 'var(--text-muted)', fontSize: 13 }}> / </span>
-              <span style={{ color: 'var(--jade)' }}>{liveSplit.playerPercent}% 玩家</span>
+              <span style={{ color: 'var(--jade)' }}>{liveSplit.playerPercent}% 自由玩家</span>
             </div>
             <div className="boss-live-name">{state.currentIChing.archetype.name}</div>
             <div className="boss-dim-dots">

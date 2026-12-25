@@ -497,7 +497,7 @@ export function createBossBattle(report: AuditReport): BossBattleState {
           description: primaryIsOverload
             ? `果断砍掉过载源，把「${primaryName}」压回清醒掌控区（${t3FixDelta}）并稳住「${stabilizerName}」`
             : `集中全部清醒算力拉升「${primaryName}」（+${t3FixDelta}），同步联动加固「${stabilizerName}」`,
-          outcomeText: '这一击正中 Boss 软肋，你的 NPC 浓度肉眼可见地下降了一大截！'
+          outcomeText: '这一击正中 Boss 软肋，你的剧情 NPC 占比肉眼可见地下降了一大截！'
         },
         {
           id: 't3_auto',
@@ -694,15 +694,15 @@ export function applyBossTurn(state: BossBattleState, cardId: string): BossBattl
   if (reachedTarget || clearedPrimaryMoving || staticMastery) {
     status = 'victory';
     verdictHeadline = `破壁成功！你击败了「${state.boss.name}」`;
-    takeaway = `NPC 浓度从 ${startNpc}% 压降至 ${endNpc}%（玩家属性 ${endPlayer}%），画像升级为「${nextIChing.archetype.name}」，剩余 ${nextAp}/${state.maxAp} AP。关键不是永远硬刚，而是把算力留给最关键的痛点。`;
+    takeaway = `剧情 NPC 占比从 ${startNpc}% 压降至 ${endNpc}%（自由玩家 ${endPlayer}%），画像升级为「${nextIChing.archetype.name}」，剩余 ${nextAp}/${state.maxAp} AP。关键不是永远硬刚，而是把算力留给最关键的痛点。`;
   } else if (finalHarmony > initialHarmony || finalMovingCount < initialMovingCount) {
     status = 'partial';
     verdictHeadline = `半程突破：痛点已松动，但「${state.boss.name}」仍留有残影`;
-    takeaway = `你的 NPC 浓度已从 ${startNpc}% 调整为 ${endNpc}%（均衡度 ${initialHarmony} → ${finalHarmony}），但还没彻底锁定目标画像。下次试着在前两回合先用 1 张省电卡回血 AP，再集中火力打掉主痛点。`;
+    takeaway = `你的剧情 NPC 占比已从 ${startNpc}% 调整为 ${endNpc}%（均衡度 ${initialHarmony} → ${finalHarmony}），但还没彻底锁定目标画像。下次试着在前两回合先用 1 张省电卡回血 AP，再集中火力打掉主痛点。`;
   } else {
     status = 'captured';
     verdictHeadline = `脚本接管：「${state.boss.name}」再次锁住了你的默认轨道`;
-    takeaway = `过度顺从 0 AP 的默认选项虽然当下省力，却会让 NPC 浓度不降反升（${startNpc}% → ${endNpc}%）。重新开局，试试在现实里也能用的「战略省电 + 关键落子」组合。`;
+    takeaway = `过度顺从 0 AP 的默认选项虽然当下省力，却会让剧情 NPC 占比不降反升（${startNpc}% → ${endNpc}%）。重新开局，试试在现实里也能用的「战略省电 + 关键落子」组合。`;
   }
 
   return {

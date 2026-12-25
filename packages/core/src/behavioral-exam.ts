@@ -805,8 +805,8 @@ export function evaluateBehavioralExam(telemetry: BehavioralExamTelemetry): Audi
       : `核心拉分点在 ${iching.primaryMovingYaos.map((y) => `「${DIMENSION_SHORT_NAMES[y.index]}」（${y.score}分，${y.state === 'old_yang' ? '过载' : '僵化'}）`).join(' 与 ')}。`;
 
   const summary = t6Wrap.overconfidenceCrit
-    ? `本次抓包结果：NPC 属性 ${npcPercent}% / 玩家属性 ${playerIndex}%。自我感觉与真实手指操作拉开了 +${t6Wrap.calibrationGap}% 的巨大落差。${bottleneckSummary}`
-    : `用时 ${sec(telemetry.totalDurationMs)} 完成 6 关行为实验抓包（无大模型、纯硬数据），综合得出 NPC 属性 ${npcPercent}% / 玩家属性 ${playerIndex}%。${bottleneckSummary}`;
+    ? `本次抓包结果：剧情 NPC ${npcPercent}% / 自由玩家 ${playerIndex}%。自我感觉与真实手指操作拉开了 +${t6Wrap.calibrationGap}% 的巨大落差。${bottleneckSummary}`
+    : `用时 ${sec(telemetry.totalDurationMs)} 完成 6 关行为实验抓包（无大模型、纯硬数据），综合得出剧情 NPC ${npcPercent}% / 自由玩家 ${playerIndex}%。${bottleneckSummary}`;
 
   const durationSec = Math.max(1, telemetry.totalDurationMs / 1000);
   const sessionId = `exam_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;

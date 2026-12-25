@@ -207,7 +207,7 @@ export function ImportScreen({
       <section className="hero-intro">
         <h1>在「地球 Online」里，你是在跑脚本，还是亲自接管角色？</h1>
         <p>
-          基于多维行为与认知科学标准（自主性 × 主客体抽离 × 行为熵 × 语言真实度），丢入你最近的聊天记录、工作周报、日记或博客，本地先算硬指标再做对抗取证，直接测出你的 NPC 浓度。
+          基于多维行为与认知科学标准（自主性 × 主客体抽离 × 行为熵 × 语言真实度），丢入你最近的聊天记录、工作周报、日记或博客，本地先算硬指标再做对抗取证，测出你的剧情 NPC 与自由玩家占比。
         </p>
         <details style={{ marginTop: 12, fontSize: 13, color: 'var(--text-muted)' }}>
           <summary style={{ cursor: 'pointer', color: 'var(--gold)', fontWeight: 600 }}>
@@ -529,7 +529,7 @@ export function ImportScreen({
                   {h.created_at.slice(0, 10)} · {h.mode === 'exam' ? '6关体检' : h.mode === 'llm' ? 'LLM' : '本地'}
                 </div>
                 <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
-                  NPC {100 - h.player_index}% · 玩家 {h.player_index}%
+                  剧情 NPC {100 - h.player_index}% · 自由玩家 {h.player_index}%
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--gold)', marginTop: 2 }}>
                   {h.archetype_name}

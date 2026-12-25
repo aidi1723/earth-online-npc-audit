@@ -306,13 +306,13 @@ export function compareReports(myReport: AuditReport, friend: PkChallenge): PkCo
   if (sameArchetype && winner === 'tie') {
     headline = `镜像同频局：你和 ${friendLabel} 都是「${myReport.archetype.name}」`;
   } else if (sameArchetype) {
-    headline = `同门内战：双双命中「${myReport.archetype.name}」，${winner === 'me' ? '你玩家纯度略高' : `${friendLabel} 玩家纯度略高`}`;
+    headline = `同门内战：双双命中「${myReport.archetype.name}」，${winner === 'me' ? '你自由玩家占比略高' : `${friendLabel} 自由玩家占比略高`}`;
   } else if (winner === 'tie') {
-    headline = `势均力敌：NPC 浓度仅差 ${Math.abs(indexDelta)}%，但打法路径截然不同`;
+    headline = `势均力敌：剧情占比仅差 ${Math.abs(indexDelta)}%，但打法路径截然不同`;
   } else if (winner === 'me') {
-    headline = `本局胜出：你的玩家属性领先 ${friendLabel} +${indexDelta}%`;
+    headline = `本局胜出：你的自由玩家占比领先 ${friendLabel} +${indexDelta}%`;
   } else {
-    headline = `${friendLabel} 暂居上风：你的 NPC 浓度比 TA 高 ${Math.abs(indexDelta)}%`;
+    headline = `${friendLabel} 暂居上风：你的剧情 NPC 占比比 TA 高 ${Math.abs(indexDelta)}%`;
   }
 
   let roastLine: string;
@@ -364,10 +364,10 @@ export function buildPkShareableText(
   const lines = [
     `【地球 Online · 双人身份 PK】我 vs ${friendLabel}`,
     `${comparison.headline}`,
-    `我：${myNpc}% NPC / ${comparison.myIndex}% 玩家（${myReport.archetype.name}）`,
-    `${friendLabel}：${friendNpc}% NPC / ${comparison.friendIndex}% 玩家（${friend.archetype_name}）`,
+    `我：${myNpc}% 剧情 NPC / ${comparison.myIndex}% 自由玩家（${myReport.archetype.name}）`,
+    `${friendLabel}：${friendNpc}% 剧情 NPC / ${comparison.friendIndex}% 自由玩家（${friend.archetype_name}）`,
     `点评：${comparison.roastLine}`,
-    `来测测你的 NPC 浓度 → ${shareUrl}`
+    `来测测你是剧情 NPC 还是自由玩家 → ${shareUrl}`
   ];
   return lines.join('\n');
 }

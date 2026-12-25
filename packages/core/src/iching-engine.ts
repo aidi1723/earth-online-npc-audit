@@ -466,8 +466,8 @@ export function getNpcPlayerSplit(playerIndex: number): NpcPlayerSplit {
     return {
       playerPercent,
       npcPercent,
-      verdictLabel: '重度 NPC',
-      verdictSub: '高度依赖默认脚本与外部触发，自主接管比例偏低',
+      verdictLabel: '新手村感叹号',
+      verdictSub: '头顶感叹号循环发任务中，默认脚本托管比例偏高',
       dominantSide: 'npc'
     };
   }
@@ -475,8 +475,8 @@ export function getNpcPlayerSplit(playerIndex: number): NpcPlayerSplit {
     return {
       playerPercent,
       npcPercent,
-      verdictLabel: '偏向 NPC',
-      verdictSub: '惯性轨道仍占主导，少数场景出现主动挣脱',
+      verdictLabel: '固定剧情 NPC',
+      verdictSub: '多数时间按既定剧情走位，偶尔出现脱离台本的动作',
       dominantSide: 'npc'
     };
   }
@@ -484,8 +484,8 @@ export function getNpcPlayerSplit(playerIndex: number): NpcPlayerSplit {
     return {
       playerPercent,
       npcPercent,
-      verdictLabel: '半醒边缘',
-      verdictSub: '一半按脚本跑、一半自己在控盘，正处于觉醒拉锯期',
+      verdictLabel: '半觉醒角色',
+      verdictSub: '一半在演固定剧情、一半开始自己探图，正处觉醒边缘',
       dominantSide: 'balanced'
     };
   }
@@ -493,16 +493,16 @@ export function getNpcPlayerSplit(playerIndex: number): NpcPlayerSplit {
     return {
       playerPercent,
       npcPercent,
-      verdictLabel: '偏向玩家',
-      verdictSub: '已接管大部分方向盘，能主动校准策略并落子',
+      verdictLabel: '支线冒险者',
+      verdictSub: '已经离开新手村主干道，能主动接管大部分选择与行动',
       dominantSide: 'player'
     };
   }
   return {
     playerPercent,
     npcPercent,
-    verdictLabel: '高纯度玩家',
-    verdictSub: '高度自主且节奏克制，稳稳掌控当前运行态',
+    verdictLabel: '开放世界高玩',
+    verdictSub: '彻底脱离固定台本且节奏克制，稳稳掌控自己的地图',
     dominantSide: 'player'
   };
 }

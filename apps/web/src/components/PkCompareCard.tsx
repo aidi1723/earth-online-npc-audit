@@ -52,12 +52,12 @@ export function PkCompareCard({ report, friend, onDismiss }: PkCompareCardProps)
     <section className="panel pk-compare-card">
       <div className="pk-compare-head">
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="pill pill-gold">⚔️ 双人 NPC 浓度 PK</span>
+          <span className="pill pill-gold">⚔️ 双人身份 PK</span>
           <span className={`pill ${winnerPillClass}`}>
             {comparison.winner === 'me'
-              ? `你更像玩家 +${comparison.indexDelta}%`
+              ? `你自由度更高 +${comparison.indexDelta}%`
               : comparison.winner === 'friend'
-                ? `${friendLabel} 更像玩家 +${Math.abs(comparison.indexDelta)}%`
+                ? `${friendLabel} 自由度更高 +${Math.abs(comparison.indexDelta)}%`
                 : '势均力敌'}
           </span>
           {comparison.sameArchetype && <span className="pill pill-trans">镜像同型</span>}
@@ -77,9 +77,9 @@ export function PkCompareCard({ report, friend, onDismiss }: PkCompareCardProps)
           <div className="pk-role-tag">你 · MY PROFILE</div>
           <div className="pk-archetype">{report.archetype.name}</div>
           <div className="pk-meta">
-            玩家属性 {comparison.myIndex}% · {report.archetype.camp}
+            自由玩家 {comparison.myIndex}% · {report.archetype.camp}
           </div>
-          <div className="pk-score">{myNpc}% NPC</div>
+          <div className="pk-score">{myNpc}% 剧情 NPC</div>
           <div className="pk-sub-avg">
             心智内核 {comparison.myInnerAvg} / 现实行动 {comparison.myOuterAvg}
           </div>
@@ -91,9 +91,9 @@ export function PkCompareCard({ report, friend, onDismiss }: PkCompareCardProps)
           <div className="pk-role-tag">{friendLabel} · CHALLENGER</div>
           <div className="pk-archetype">{friend.archetype_name}</div>
           <div className="pk-meta">
-            玩家属性 {comparison.friendIndex}% · {friend.camp}
+            自由玩家 {comparison.friendIndex}% · {friend.camp}
           </div>
-          <div className="pk-score friend">{friendNpc}% NPC</div>
+          <div className="pk-score friend">{friendNpc}% 剧情 NPC</div>
           <div className="pk-sub-avg">
             心智内核 {comparison.friendInnerAvg} / 现实行动 {comparison.friendOuterAvg}
           </div>
